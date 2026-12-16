@@ -1,9 +1,14 @@
 extends Node3D
-# V2.5: approved V2.4 directional sprite atlas in unchanged V2.1 Morveth.
+# V2.6 experimental: original poses, motion inbetweens, and practice combat.
 const SPEED := 1.85
 const RUN_SPEED := 3.1
 const WALK_CYCLE_METERS := 1.16
 const RUN_CYCLE_METERS := 1.55
+const ACCEL := 11.0
+const DECEL := 16.0
+const PRACTICE_POS := Vector3(0,0,-2.40)
+const ATTACK_REACH := 1.65
+const PRACTICE_MAX_HP := 3
 const CELL := 0.5
 const LIMIT := 13.5
 const CAMERA_OFFSET := Vector3(12.0, 12.0, 12.0)
@@ -23,6 +28,26 @@ var route := PackedVector3Array()
 var goal := Vector3.ZERO
 var zoom := 11.5
 var stride := 0.0
+var motion_velocity := Vector3.ZERO
+var attack_contact_done := false
+var attack_buffered := false
+var practice_active := false
+var practice_hp := PRACTICE_MAX_HP
+var practice_body: StaticBody3D
+var practice_mesh: Node3D
+var practice_shape: CollisionShape3D
+var practice_label: Label3D
+var practice_cells: Array[Vector2i] = []
+var practice_grid_previous: Array[bool] = []
+var practice_flash := 0.0
+var attack_fx: MeshInstance3D
+var attack_fx_time := 0.0
+var successful_hits := 0
+var record_attack_time := 0.0
+var record_attack_count := 0
+var embers: MultiMeshInstance3D
+var ember_motion: Array[Vector3] = []
+
 var gait_phase := 0.0
 var occluders: Array[Dictionary] = []
 var shadow: MeshInstance3D
@@ -42,7 +67,7 @@ var elapsed := 0.0
 
 func _ready() -> void:
 	test_mode = "--self-test" in OS.get_cmdline_user_args()
-	record_mode = "--record-v251" in OS.get_cmdline_user_args()
+	record_mode = "--record-v26" in OS.get_cmdline_user_args()
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -94,6 +119,8 @@ func _ready() -> void:
 	add_child(marker)
 	marker.hide()
 	_make_hud()
+	_build_practice_target()
+	_build_atmosphere()
 	if record_mode:
 		zoom = 8.0
 		camera.size = zoom
@@ -181,6 +208,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_reset_player()
 		elif event.physical_keycode == KEY_SPACE:
 			_trigger_action("attack")
+		elif event.physical_keycode == KEY_T:
+			_set_practice(not practice_active)
 		elif event.physical_keycode == KEY_H:
 			_trigger_action("hit")
 		elif event.physical_keycode == KEY_K:
@@ -188,6 +217,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _reset_player() -> void:
 	locked_action = ""
+	attack_buffered = false
+	attack_contact_done = false
+	motion_velocity = Vector3.ZERO
+	if practice_active:
+		practice_hp = PRACTICE_MAX_HP
+		_update_practice_label()
 	gait_phase = 0.0
 	facing = "SW"
 	_set_animation("idle")
@@ -228,6 +263,7 @@ func _route_direction(delta: float, speed: float = SPEED) -> Vector3:
 	return Vector3.ZERO
 
 # The same physics/controller path is used by real play and the recorded test.
+# Both player input and recording use the same actual movement/combat controller.
 func _physics_process(delta: float) -> void:
 	if test_mode:
 		return
@@ -238,38 +274,60 @@ func _physics_process(delta: float) -> void:
 		direction = _record_direction()
 		running = record_time > 5.4 and record_time < 7.4
 	var speed := RUN_SPEED if running else SPEED
-	if direction.length_squared() > 0.0:
+	var keyboard := direction.length_squared() > 0.0
+	if keyboard:
 		route.clear()
 		marker.hide()
 	else:
 		direction = _route_direction(delta, speed)
 	if not locked_action.is_empty():
+		motion_velocity = Vector3.ZERO
 		direction = Vector3.ZERO
 		if locked_action == "death":
 			route.clear()
 			marker.hide()
+	if not route.is_empty():
+		# Route end and corners retain exact navigation step, no overshoot.
+		motion_velocity = direction*speed
+	elif locked_action.is_empty():
+		var rate := ACCEL if keyboard else DECEL
+		motion_velocity = motion_velocity.move_toward(direction*speed,rate*delta)
 	var before := player.position
-	player.velocity = direction*speed
+	player.velocity = motion_velocity
 	player.move_and_slide()
 	var actual := player.position-before
 	actual.y = 0.0
+	# Feed collision-corrected velocity back into controller.
+	if player.get_slide_collision_count() > 0:
+		motion_velocity = actual/maxf(delta,0.00001)
 	_update_gait(actual, running)
 	camera.position = camera.position.lerp(player.position+CAMERA_OFFSET,1.0-exp(-delta*8.0))
 	camera.size = lerpf(camera.size,zoom,1.0-exp(-delta*10.0))
 	_update_occlusion()
+	_update_combat_fx(delta)
+	_update_hero_light(delta)
 	elapsed += delta
 	light_tick += delta
 	if light_tick >= 0.10:
 		light_tick = 0.0
 		for i in range(torchlights.size()):
 			torchlights[i].light_energy = 1.35 + sin(elapsed*7.0+i*2.1)*0.12
+		_update_atmosphere()
 	hud_tick += delta
 	if hud_tick >= 0.20:
 		hud_tick = 0.0
-		hud.text = "ETERNAL DAMNATION  |  V2.5.1 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: correr  •  Espaço: ataque  •  H: dano  •  K: morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
-	if record_mode and record_time >= 13.0:
-		print("V251_RECORD PASS: ",player.position)
-		get_tree().quit()
+		hud.text = "ETERNAL DAMNATION  |  V2.6 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: correr  •  Espaço: ataque  •  T: treino  •  H / K: teste de dano / morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
+	if record_mode and record_time >= 15.0:
+		print("V26_RECORD PASS: hits=",successful_hits," hp=",practice_hp," position=",player.position)
+		get_tree().quit(0 if successful_hits >= 2 else 1)
+
+func _facing_vector(d: String) -> Vector3:
+	var right := camera.global_transform.basis.x
+	var forward := -camera.global_transform.basis.z
+	right.y = 0.0
+	forward.y = 0.0
+	var angle := float(DIRS.find(d))*PI/4.0
+	return (-right.normalized()*sin(angle)-forward.normalized()*cos(angle)).normalized()
 
 func _update_gait(actual: Vector3, running: bool) -> void:
 	if not locked_action.is_empty():
@@ -278,9 +336,9 @@ func _update_gait(actual: Vector3, running: bool) -> void:
 	if distance <= 0.0008:
 		_set_animation("idle")
 		return
-	var direction := _direction_name(actual)
-	# Preserve phase on turns and change gait by distance, never wall-clock speed.
-	facing = direction
+	# A small deadband prevents flicker at the boundary between adjacent octants.
+	if actual.normalized().dot(_facing_vector(facing)) < cos(deg_to_rad(27.0)):
+		facing = _direction_name(actual)
 	var action := "run" if running else "walk"
 	var cycle := RUN_CYCLE_METERS if running else WALK_CYCLE_METERS
 	gait_phase = fposmod(gait_phase+distance/cycle,1.0)
@@ -288,9 +346,9 @@ func _update_gait(actual: Vector3, running: bool) -> void:
 	var count := warrior.sprite_frames.get_frame_count(warrior.animation)
 	var phase := gait_phase*count
 	warrior.set_frame_and_progress(clampi(floori(phase),0,count-1),fposmod(phase,1.0))
+	_update_foot_anchor()
 
 func _record_direction() -> Vector3:
-	# Test all eight screen directions, then running and the real click-to-move path.
 	var right := camera.global_transform.basis.x
 	var forward := -camera.global_transform.basis.z
 	right.y = 0.0
@@ -299,16 +357,24 @@ func _record_direction() -> Vector3:
 		return Vector3.ZERO
 	if record_time < 5.4:
 		var index := clampi(floori((record_time-0.6)/0.6),0,7)
-		var angle := float(index)*PI/4.0
-		return (-right.normalized()*sin(angle)-forward.normalized()*cos(angle)).normalized()
+		return _facing_vector(DIRS[index])
 	if record_time < 7.4:
 		return right.normalized() if record_time < 6.4 else -right.normalized()
 	if record_stage < 0:
 		record_stage = 0
-		_set_target(Vector3(4.1,0,-2.7))
+		_set_practice(true)
+		_set_target(Vector3(0,0,-1.0))
 	elif record_stage == 0 and route.is_empty():
 		record_stage = 1
-		_set_target(Vector3(4.0,0,-4.4))
+		record_attack_time = record_time+0.25
+		facing = _direction_name(PRACTICE_POS-player.position)
+	elif record_stage == 1 and record_time >= record_attack_time and record_attack_count < 3 and locked_action.is_empty():
+		record_attack_count += 1
+		record_attack_time = record_time+1.05
+		_trigger_action("attack")
+	elif record_stage == 1 and record_attack_count >= 3 and locked_action.is_empty():
+		record_stage = 2
+		_set_target(Vector3(2.0,0,-0.3))
 	return Vector3.ZERO
 
 func _make_hud() -> void:
@@ -343,7 +409,7 @@ func _self_test() -> void:
 				get_tree().quit(1)
 				return
 			total += count
-	if warrior.sprite_frames.get_animation_names().size() != 48 or total != 204:
+	if warrior.sprite_frames.get_animation_names().size() != 48 or total != 272:
 		push_error("V25_TEST incorrect atlas totals: "+str(total))
 		get_tree().quit(1)
 		return
@@ -358,7 +424,7 @@ func _self_test() -> void:
 			push_error("V25_TEST wrong direction")
 			get_tree().quit(1)
 			return
-	print("V25_TEST PASS: 48 clips, 204 frames, 8 directions")
+	print("V26_TEST PASS: 48 clips, 272 frames, 8 directions")
 	_set_target(Vector3(3,0,-3))
 	if route.size() < 3:
 		push_error("V1_TEST: no usable path")
@@ -419,6 +485,39 @@ func _self_test() -> void:
 		push_error("V251_TEST stall visibility not restored")
 		get_tree().quit(1)
 		return
+	_set_practice(true)
+	player.position = Vector3(0,0.06,-1.0)
+	facing = _direction_name(PRACTICE_POS-player.position)
+	_trigger_action("attack")
+	# A real animation advances, emits frame_changed at the contact frame.
+	await get_tree().create_timer(0.90).timeout
+	if practice_hp != PRACTICE_MAX_HP-1:
+		push_error("V26_TEST attack frame event failed")
+		get_tree().quit(1)
+		return
+	_resolve_attack()
+	if practice_hp != PRACTICE_MAX_HP-1:
+		push_error("V26_TEST duplicate damage")
+		get_tree().quit(1)
+		return
+	player.position = Vector3(0,0.06,2)
+	locked_action = ""
+	attack_contact_done = false
+	_resolve_attack()
+	if practice_hp != PRACTICE_MAX_HP-1:
+		push_error("V26_TEST range failed")
+		get_tree().quit(1)
+		return
+	player.position = Vector3(0,0.06,-1.0)
+	facing = _direction_name(player.position-PRACTICE_POS)
+	attack_contact_done = false
+	_resolve_attack()
+	if practice_hp != PRACTICE_MAX_HP-1:
+		push_error("V26_TEST facing failed")
+		get_tree().quit(1)
+		return
+	_set_practice(false)
+	print("V26_COMBAT PASS: attack frame contact, single hit, out-of-range and facing rejection")
 	print("V251_TEST PASS: distance cadence, stationary idle, foreground occlusion and restoration")
 	print("V1_TEST PASS: Morveth pathfinding, navigation arrival, building collision, orthographic camera")
 	get_tree().quit(0)
@@ -842,7 +941,7 @@ func _build_morveth() -> void:
 	_flush_details()
 
 func _build_warrior() -> void:
-	sprite_manifest = JSON.parse_string(FileAccess.get_file_as_string(WARRIOR_PATH+"manifest.json"))
+	sprite_manifest = JSON.parse_string(FileAccess.get_file_as_string(WARRIOR_PATH+"manifest-v26.json"))
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	for action in sprite_manifest["actions"]:
@@ -857,11 +956,15 @@ func _build_warrior() -> void:
 			for j in range(int(info["count"])):
 				var frame_texture := AtlasTexture.new()
 				frame_texture.atlas = atlas
-				frame_texture.region = Rect2(i*192,j*192,192,192)
+				if info.has("start_index"):
+					var index := int(info["start_index"])+j
+					frame_texture.region = Rect2((index%8)*192,(index/8)*192,192,192)
+				else:
+					frame_texture.region = Rect2(i*192,j*192,192,192)
 				frame_texture.filter_clip = true
 				frames.add_frame(clip, frame_texture, float(info["durations_ms"][j])/100.0)
 	warrior = AnimatedSprite3D.new()
-	warrior.name = "WarriorV24"
+	warrior.name = "WarriorV26"
 	warrior.sprite_frames = frames
 	warrior.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	warrior.pixel_size = 0.0115
@@ -870,11 +973,12 @@ func _build_warrior() -> void:
 	warrior.shaded = false
 	warrior.modulate = Color(1.10,1.07,1.02,1.0)
 	warrior.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	warrior.alpha_scissor_threshold = 0.42
+	warrior.alpha_scissor_threshold = 0.52
 	warrior.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	warrior.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	player.add_child(warrior)
 	warrior.animation_finished.connect(_animation_finished)
+	warrior.frame_changed.connect(_on_warrior_frame)
 	_set_animation("idle")
 	# Ground-level contact shadow, independent of billboarding.
 	shadow = MeshInstance3D.new()
@@ -919,17 +1023,185 @@ func _set_animation(action: String) -> void:
 	if locomotion:
 		warrior.pause()
 
+func _update_foot_anchor() -> void:
+	var info: Dictionary = sprite_manifest["actions"][visual_action]["direction_frames"][facing]
+	var anchors: Array = info["anchor_y"]
+	if visual_action != "death" and warrior.frame < anchors.size():
+		warrior.offset.y = float(anchors[warrior.frame])-96.0
+
+func _on_warrior_frame() -> void:
+	if warrior == null:
+		return
+	_update_foot_anchor()
+	if locked_action == "attack" and not attack_contact_done:
+		var impact := int(sprite_manifest["actions"]["attack"]["direction_frames"][facing]["impact_frame"])
+		if warrior.frame >= impact:
+			_resolve_attack()
+
 func _trigger_action(action: String) -> void:
 	if not locked_action.is_empty():
+		if locked_action == "attack" and action == "attack":
+			attack_buffered = true
 		return
 	locked_action = action
+	attack_contact_done = false
+	motion_velocity = Vector3.ZERO
+	route.clear()
+	marker.hide()
 	_set_animation(action)
 
 func _animation_finished() -> void:
 	if locked_action == "death":
 		return
+	var chain := locked_action == "attack" and attack_buffered
 	locked_action = ""
+	attack_buffered = false
 	_set_animation("idle")
+	if chain:
+		_trigger_action("attack")
+
+func _build_practice_target() -> void:
+	# Reversible technical training prop, not permanent architecture or enemy art.
+	practice_body = StaticBody3D.new()
+	practice_body.position = PRACTICE_POS
+	add_child(practice_body)
+	practice_shape = CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = 0.34
+	cylinder.height = 1.65
+	practice_shape.shape = cylinder
+	practice_shape.position.y = 0.825
+	practice_body.add_child(practice_shape)
+	practice_mesh = Node3D.new()
+	practice_body.add_child(practice_mesh)
+	_box(practice_mesh,Vector3(0,0.10,0),Vector3(0.85,0.20,0.85),Color("#39312b"))
+	_box(practice_mesh,Vector3(0,0.86,0),Vector3(0.22,1.50,0.25),Color("#6b5034"))
+	_box(practice_mesh,Vector3(0,1.12,0),Vector3(0.78,0.40,0.34),Color("#7b623c"))
+	_box(practice_mesh,Vector3(0,1.58,0),Vector3(0.32,0.36,0.31),Color("#908066"))
+	for y in [0.99,1.13,1.24]:
+		_box(practice_mesh,Vector3(0,y,0),Vector3(0.80,0.035,0.36),Color("#423726"))
+	practice_label = Label3D.new()
+	practice_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	practice_label.font_size = 28
+	practice_label.pixel_size = 0.0075
+	practice_label.outline_size = 7
+	practice_label.position.y = 2.0
+	practice_body.add_child(practice_label)
+	# One brief contact flash, no dynamic point light.
+	attack_fx = MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.10
+	sphere.height = 0.20
+	sphere.radial_segments = 8
+	sphere.rings = 4
+	attack_fx.mesh = sphere
+	var flash := StandardMaterial3D.new()
+	flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flash.albedo_color = Color("#ffd9a0")
+	attack_fx.material_override = flash
+	add_child(attack_fx)
+	attack_fx.hide()
+	_set_practice(false)
+
+func _set_practice(active: bool) -> void:
+	if practice_active:
+		for i in range(practice_cells.size()):
+			grid.set_point_solid(practice_cells[i],practice_grid_previous[i])
+	practice_cells.clear()
+	practice_grid_previous.clear()
+	practice_active = active
+	practice_body.visible = active
+	practice_shape.set_deferred("disabled",not active)
+	practice_hp = PRACTICE_MAX_HP
+	practice_mesh.rotation = Vector3.ZERO
+	if active:
+		var center := _nearest_cell(PRACTICE_POS)
+		for x in range(-1,2):
+			for z in range(-1,2):
+				var cell := center+Vector2i(x,z)
+				practice_cells.append(cell)
+				practice_grid_previous.append(grid.is_point_solid(cell))
+				grid.set_point_solid(cell,true)
+	_update_practice_label()
+
+func _update_practice_label() -> void:
+	if practice_label == null:
+		return
+	var remaining := "●".repeat(practice_hp)+"○".repeat(PRACTICE_MAX_HP-practice_hp)
+	practice_label.text = "TREINO  "+remaining if practice_hp > 0 else "TREINO CONCLUÍDO"
+
+func _resolve_attack() -> void:
+	if attack_contact_done:
+		return
+	attack_contact_done = true
+	if not practice_active or practice_hp <= 0:
+		return
+	var to_target := PRACTICE_POS-player.position
+	to_target.y = 0.0
+	if to_target.length() > ATTACK_REACH or to_target.normalized().dot(_facing_vector(facing)) < 0.55:
+		return
+	practice_hp -= 1
+	successful_hits += 1
+	practice_flash = 0.22
+	attack_fx_time = 0.10
+	attack_fx.position = PRACTICE_POS+Vector3(0,1.10,0)
+	attack_fx.show()
+	_update_practice_label()
+	print("V26_HIT target hp=",practice_hp," direction=",facing)
+
+func _update_combat_fx(delta: float) -> void:
+	if attack_fx_time > 0.0:
+		attack_fx_time -= delta
+		attack_fx.scale = Vector3.ONE*maxf(0.15,attack_fx_time/0.10)
+		if attack_fx_time <= 0.0:
+			attack_fx.hide()
+	if practice_flash > 0.0:
+		practice_flash = maxf(0.0,practice_flash-delta)
+		practice_mesh.rotation.z = sin(practice_flash*20.0)*practice_flash*0.65
+	else:
+		practice_mesh.rotation.z = lerpf(practice_mesh.rotation.z,0.0,minf(delta*16.0,1.0))
+
+func _update_hero_light(delta: float) -> void:
+	# Tint the pre-lit raster subtly according to nearby warm lights; no new GPU lights.
+	var warm := 0.0
+	for lamp in torchlights:
+		var dist := (lamp.position-player.position).length()
+		warm = maxf(warm,clampf(1.0-dist/5.5,0.0,1.0))
+	var shade := Color(1.06,1.05,1.05).lerp(Color(1.20,1.09,0.91),warm)
+	warrior.modulate = warrior.modulate.lerp(shade,minf(delta*7.0,1.0))
+	var stretch := 1.08 if visual_action == "run" else 1.0
+	shadow.scale = shadow.scale.lerp(Vector3(stretch,1.0,1.0),minf(delta*12.0,1.0))
+
+func _build_atmosphere() -> void:
+	# Small batched embers above the forge; one draw call, no dynamic lights or scripts per ember.
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.024
+	mesh.height = 0.048
+	mesh.radial_segments = 5
+	mesh.rings = 3
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color("#ec9148")
+	mesh.material = material
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = 8
+	embers = MultiMeshInstance3D.new()
+	embers.multimesh = multi
+	embers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(embers)
+	for i in range(8):
+		ember_motion.append(Vector3(float(i)*0.17,0.45+float(i%3)*0.13,0.14+float(i%2)*0.1))
+	_update_atmosphere()
+
+func _update_atmosphere() -> void:
+	for i in range(ember_motion.size()):
+		var seed := ember_motion[i]
+		var phase := fposmod(elapsed*seed.y+seed.x,1.0)
+		var pos := Vector3(-5.3+sin(phase*6.0+i)*seed.z,1.0+phase*1.35,-2.0+cos(i*1.7+phase*4.0)*0.32)
+		var scale := Vector3.ONE*maxf(0.15,sin(phase*PI))
+		embers.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(scale),pos))
 
 func _save_capture(file_name: String) -> bool:
 	await get_tree().process_frame
