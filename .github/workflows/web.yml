@@ -43,6 +43,12 @@ jobs:
         run: godot --headless --editor --import --path . --quit
       - name: Smoke test
         run: godot --headless --path . --quit-after 10
+      - name: V1 physics and navigation tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 35s godot --headless --path . -- --self-test 2>&1 | tee /tmp/v1-test.log
+          grep -q "V1_TEST PASS" /tmp/v1-test.log
       - name: Export
         run: |
           mkdir -p build
