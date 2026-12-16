@@ -17,6 +17,28 @@ jobs:
       image: barichello/godot-ci:4.8
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare Godot export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$target"
+          for filename in web_nothreads_debug.zip web_nothreads_release.zip; do
+            if [ ! -s "$target/$filename" ]; then
+              source="$(find /root /opt /usr/local /usr/share -type f -name "$filename" -print -quit 2>/dev/null || true)"
+              if [ -n "$source" ]; then
+                cp "$source" "$target/$filename"
+              fi
+            fi
+          done
+          if [ ! -s "$target/web_nothreads_debug.zip" ] || [ ! -s "$target/web_nothreads_release.zip" ]; then
+            tmp="$(mktemp -d)"
+            curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o "$tmp/templates.tpz"
+            unzip -jo "$tmp/templates.tpz" 'templates/web_nothreads_*.zip' -d "$target"
+            rm -rf "$tmp"
+          fi
+          test -s "$target/web_nothreads_debug.zip"
+          test -s "$target/web_nothreads_release.zip"
       - name: Import and validate
         run: godot --headless --editor --import --path . --quit
       - name: Smoke test
@@ -39,8 +61,6 @@ jobs:
     steps:
       - name: Configure Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
