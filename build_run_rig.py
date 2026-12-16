@@ -83,11 +83,11 @@ for i,d in enumerate(dirs):
     for j in range(12):
         t=j/12
         # Double support is replaced by a short aerial phase twice per cycle.
-        bob=-2.5*math.sin(2*math.pi*(t*2-.12))
+        bob=-2.5*math.cos(4*math.pi*(t-5/12))
         pelvis=np.array([96.,hipy+bob])
         poses=[]
         for side,phase in ((-1,t),(1,(t+.5)%1)):
-            stance=.43; travel=CYCLE/PIXEL*stance
+            stance=.38; travel=CYCLE/PIXEL*stance
             if phase < stance:
                 fwd=travel/2-(CYCLE/PIXEL)*phase; lift=0.
             else:
