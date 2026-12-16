@@ -226,5 +226,23 @@
     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/planter_pot_clay/planter_pot_clay_nor_gl_1k.jpg",
     "md5": "269b48d6a5038e97acf9d670b7381b3a",
     "size": 506446
+  },
+  {
+    "path": "art/character/steel_normal.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_iron_02/rusty_iron_02_nor_gl_1k.jpg",
+    "md5": "f8bad2e1135cdcf6cad16cf2681ea084",
+    "size": 507809
+  },
+  {
+    "path": "art/character/steel_roughness.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_iron_02/rusty_iron_02_rough_1k.jpg",
+    "md5": "be3e51835a5a7448d87be750e6eaf15e",
+    "size": 896656
+  },
+  {
+    "path": "art/character/knight_source.glb",
+    "url": "https://vinish-models.pages.dev/knights/plate-armour-knight.glb",
+    "sha256": "d16b0bcffe9eff4967425675bb9b685f18e494b7b668b3e276a32312edd34881",
+    "size": 2633904
   }
 ]
