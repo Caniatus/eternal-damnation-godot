@@ -61,8 +61,8 @@ jobs:
         run: |
           set -euo pipefail
           apt-get update -qq
-          apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglx-mesa0 libfontconfig1
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 45s xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method gl_compatibility --resolution 1280x720 -- --capture
+          apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglx-mesa0 libfontconfig1 libxcursor1 libxinerama1 libxrandr2 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxext6 libx11-6
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 45s xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --display-driver x11 --rendering-method gl_compatibility --resolution 1280x720 -- --capture
           test -s morveth-v2.png
           cp morveth-v2.png build/morveth-v2.png
       - uses: actions/upload-artifact@v4
