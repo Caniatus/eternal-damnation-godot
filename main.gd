@@ -3,7 +3,7 @@ extends Node3D
 const SPEED := 1.85
 const RUN_SPEED := 3.1
 const WALK_CYCLE_METERS := 1.16
-const RUN_CYCLE_METERS := 1.55
+const RUN_CYCLE_METERS := 1.80
 const ACCEL := 11.0
 const DECEL := 16.0
 const PRACTICE_POS := Vector3(0,0,-2.40)
@@ -54,6 +54,7 @@ var shadow: MeshInstance3D
 var record_mode := false
 var record_time := 0.0
 var record_stage := -1
+var run_seen: Dictionary = {}
 var light_tick := 0.0
 var hud_tick := 0.0
 var test_mode := false
@@ -67,7 +68,7 @@ var elapsed := 0.0
 
 func _ready() -> void:
 	test_mode = "--self-test" in OS.get_cmdline_user_args()
-	record_mode = "--record-v26" in OS.get_cmdline_user_args()
+	record_mode = "--record-v261" in OS.get_cmdline_user_args()
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -122,7 +123,7 @@ func _ready() -> void:
 	_build_practice_target()
 	_build_atmosphere()
 	if record_mode:
-		zoom = 8.0
+		zoom = 6.5
 		camera.size = zoom
 	if "--capture" in OS.get_cmdline_user_args():
 		_capture.call_deferred()
@@ -272,7 +273,7 @@ func _physics_process(delta: float) -> void:
 	if record_mode:
 		record_time += delta
 		direction = _record_direction()
-		running = record_time > 5.4 and record_time < 7.4
+		running = record_time >= 1.1 and record_time < 10.7
 	var speed := RUN_SPEED if running else SPEED
 	var keyboard := direction.length_squared() > 0.0
 	if keyboard:
@@ -316,10 +317,17 @@ func _physics_process(delta: float) -> void:
 	hud_tick += delta
 	if hud_tick >= 0.20:
 		hud_tick = 0.0
-		hud.text = "ETERNAL DAMNATION  |  V2.6 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: correr  •  Espaço: ataque  •  T: treino  •  H / K: teste de dano / morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
-	if record_mode and record_time >= 15.0:
-		print("V26_RECORD PASS: hits=",successful_hits," hp=",practice_hp," position=",player.position)
-		get_tree().quit(0 if successful_hits >= 2 else 1)
+		hud.text = "ETERNAL DAMNATION  |  V2.6.1 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: correr  •  Espaço: ataque  •  T: treino  •  H / K: teste de dano / morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
+	if record_mode and is_instance_valid(hud):
+		hud.text = "ETERNAL DAMNATION  |  V2.6.1 · TESTE REAL DE CORRIDA\n%s  |  %s  |  Quadro %02d/%02d" % [facing,visual_action,warrior.frame+1,warrior.sprite_frames.get_frame_count(warrior.animation)]
+	if record_mode and record_time >= 12.4:
+		var passed := true
+		for d in DIRS:
+			var seen: Dictionary = run_seen.get(d,{})
+			print("V261_RUN ",d," frames=",seen.size())
+			passed = passed and seen.size() == 12
+		print("V261_RECORD ", "PASS" if passed else "FAIL")
+		get_tree().quit(0 if passed else 1)
 
 func _facing_vector(d: String) -> Vector3:
 	var right := camera.global_transform.basis.x
@@ -347,34 +355,23 @@ func _update_gait(actual: Vector3, running: bool) -> void:
 	var phase := gait_phase*count
 	warrior.set_frame_and_progress(clampi(floori(phase),0,count-1),fposmod(phase,1.0))
 	_update_foot_anchor()
+	if record_mode and action == "run":
+		if not run_seen.has(facing):
+			run_seen[facing] = {}
+		run_seen[facing][warrior.frame] = true
 
 func _record_direction() -> Vector3:
-	var right := camera.global_transform.basis.x
-	var forward := -camera.global_transform.basis.z
-	right.y = 0.0
-	forward.y = 0.0
-	if record_time < 0.6:
+	# Same real physics and controls. Opposite pairs keep the path in the square.
+	if record_time < 0.45:
 		return Vector3.ZERO
-	if record_time < 5.4:
-		var index := clampi(floori((record_time-0.6)/0.6),0,7)
-		return _facing_vector(DIRS[index])
-	if record_time < 7.4:
-		return right.normalized() if record_time < 6.4 else -right.normalized()
-	if record_stage < 0:
-		record_stage = 0
-		_set_practice(true)
-		_set_target(Vector3(0,0,-1.0))
-	elif record_stage == 0 and route.is_empty():
-		record_stage = 1
-		record_attack_time = record_time+0.25
-		facing = _direction_name(PRACTICE_POS-player.position)
-	elif record_stage == 1 and record_time >= record_attack_time and record_attack_count < 3 and locked_action.is_empty():
-		record_attack_count += 1
-		record_attack_time = record_time+1.05
-		_trigger_action("attack")
-	elif record_stage == 1 and record_attack_count >= 3 and locked_action.is_empty():
-		record_stage = 2
-		_set_target(Vector3(2.0,0,-0.3))
+	if record_time < 1.1:
+		return _facing_vector("S")
+	if record_time < 10.7:
+		var order := ["N","S","NE","SW","E","W","NW","SE"]
+		var index := clampi(floori((record_time-1.1)/1.2),0,7)
+		return _facing_vector(order[index])
+	if record_time < 11.45:
+		return _facing_vector("N")
 	return Vector3.ZERO
 
 func _make_hud() -> void:
@@ -409,7 +406,7 @@ func _self_test() -> void:
 				get_tree().quit(1)
 				return
 			total += count
-	if warrior.sprite_frames.get_animation_names().size() != 48 or total != 272:
+	if warrior.sprite_frames.get_animation_names().size() != 48 or total != 304:
 		push_error("V25_TEST incorrect atlas totals: "+str(total))
 		get_tree().quit(1)
 		return
@@ -424,7 +421,36 @@ func _self_test() -> void:
 			push_error("V25_TEST wrong direction")
 			get_tree().quit(1)
 			return
-	print("V26_TEST PASS: 48 clips, 272 frames, 8 directions")
+	for d in DIRS:
+		if warrior.sprite_frames.get_frame_count(StringName("run_"+d)) != 12:
+			push_error("V261_TEST: invalid run count "+d)
+			get_tree().quit(1)
+			return
+		var regions: Dictionary = {}
+		for i in range(12):
+			var tex := warrior.sprite_frames.get_frame_texture(StringName("run_"+d),i) as AtlasTexture
+			regions[tex.region] = true
+		if regions.size() != 12:
+			push_error("V261_TEST: duplicate run regions "+d)
+			get_tree().quit(1)
+			return
+	gait_phase = 0.0
+	_update_gait(_facing_vector("S")*RUN_CYCLE_METERS*0.26,true)
+	if visual_action != "run" or warrior.frame != 3:
+		push_error("V261_TEST: run cadence failed")
+		get_tree().quit(1)
+		return
+	_update_gait(_facing_vector("S")*WALK_CYCLE_METERS*0.24,false)
+	if visual_action != "walk" or absf(gait_phase-0.5)>0.001:
+		push_error("V261_TEST: walk-run phase transition failed")
+		get_tree().quit(1)
+		return
+	_update_gait(Vector3.ZERO,false)
+	if visual_action != "idle":
+		push_error("V261_TEST: run-walk-idle transition failed")
+		get_tree().quit(1)
+		return
+	print("V261_TEST PASS: 48 clips, 304 frames, 8 directions")
 	_set_target(Vector3(3,0,-3))
 	if route.size() < 3:
 		push_error("V1_TEST: no usable path")
@@ -941,7 +967,7 @@ func _build_morveth() -> void:
 	_flush_details()
 
 func _build_warrior() -> void:
-	sprite_manifest = JSON.parse_string(FileAccess.get_file_as_string(WARRIOR_PATH+"manifest-v26.json"))
+	sprite_manifest = JSON.parse_string(FileAccess.get_file_as_string(WARRIOR_PATH+"manifest-v261.json"))
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	for action in sprite_manifest["actions"]:

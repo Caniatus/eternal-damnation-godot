@@ -1,0 +1,1458 @@
+{
+  "S": [
+    {
+      "frame": 0,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 183.43,
+          "contact": true
+        },
+        {
+          "x": 103.0,
+          "y": 141.85,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 175.9,
+          "contact": true
+        },
+        {
+          "x": 103.0,
+          "y": 141.27,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 168.37,
+          "contact": true
+        },
+        {
+          "x": 103.0,
+          "y": 145.05,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 160.84,
+          "contact": true
+        },
+        {
+          "x": 103.0,
+          "y": 153.2,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 153.31,
+          "contact": true
+        },
+        {
+          "x": 103.0,
+          "y": 164.38,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 145.78,
+          "contact": true
+        },
+        {
+          "x": 103.0,
+          "y": 175.86,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 6,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 141.85,
+          "contact": false
+        },
+        {
+          "x": 103.0,
+          "y": 183.43,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 7,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 141.27,
+          "contact": false
+        },
+        {
+          "x": 103.0,
+          "y": 175.9,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 8,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 145.05,
+          "contact": false
+        },
+        {
+          "x": 103.0,
+          "y": 168.37,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 9,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 153.2,
+          "contact": false
+        },
+        {
+          "x": 103.0,
+          "y": 160.84,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 10,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 164.38,
+          "contact": false
+        },
+        {
+          "x": 103.0,
+          "y": 153.31,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 11,
+      "feet": [
+        {
+          "x": 89.0,
+          "y": 175.86,
+          "contact": false
+        },
+        {
+          "x": 103.0,
+          "y": 145.78,
+          "contact": true
+        }
+      ]
+    }
+  ],
+  "SW": [
+    {
+      "frame": 0,
+      "feet": [
+        {
+          "x": 67.25,
+          "y": 174.88,
+          "contact": true
+        },
+        {
+          "x": 122.77,
+          "y": 149.93,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "feet": [
+        {
+          "x": 76.48,
+          "y": 169.56,
+          "contact": true
+        },
+        {
+          "x": 116.27,
+          "y": 147.79,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "feet": [
+        {
+          "x": 85.7,
+          "y": 164.23,
+          "contact": true
+        },
+        {
+          "x": 106.95,
+          "y": 149.34,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "feet": [
+        {
+          "x": 94.92,
+          "y": 158.91,
+          "contact": true
+        },
+        {
+          "x": 96.59,
+          "y": 155.02,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "feet": [
+        {
+          "x": 104.15,
+          "y": 153.58,
+          "contact": true
+        },
+        {
+          "x": 86.98,
+          "y": 163.89,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "feet": [
+        {
+          "x": 113.37,
+          "y": 148.26,
+          "contact": true
+        },
+        {
+          "x": 79.91,
+          "y": 173.69,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 6,
+      "feet": [
+        {
+          "x": 112.87,
+          "y": 144.21,
+          "contact": false
+        },
+        {
+          "x": 77.15,
+          "y": 180.6,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 7,
+      "feet": [
+        {
+          "x": 106.37,
+          "y": 142.07,
+          "contact": false
+        },
+        {
+          "x": 86.38,
+          "y": 175.27,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 8,
+      "feet": [
+        {
+          "x": 97.05,
+          "y": 143.63,
+          "contact": false
+        },
+        {
+          "x": 95.6,
+          "y": 169.95,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 9,
+      "feet": [
+        {
+          "x": 86.69,
+          "y": 149.3,
+          "contact": false
+        },
+        {
+          "x": 104.82,
+          "y": 164.62,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 10,
+      "feet": [
+        {
+          "x": 77.08,
+          "y": 158.18,
+          "contact": false
+        },
+        {
+          "x": 114.05,
+          "y": 159.3,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 11,
+      "feet": [
+        {
+          "x": 70.01,
+          "y": 167.97,
+          "contact": false
+        },
+        {
+          "x": 123.27,
+          "y": 153.97,
+          "contact": true
+        }
+      ]
+    }
+  ],
+  "W": [
+    {
+      "frame": 0,
+      "feet": [
+        {
+          "x": 62.35,
+          "y": 159.96,
+          "contact": true
+        },
+        {
+          "x": 126.86,
+          "y": 163.71,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "feet": [
+        {
+          "x": 75.39,
+          "y": 159.96,
+          "contact": true
+        },
+        {
+          "x": 117.66,
+          "y": 157.82,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "feet": [
+        {
+          "x": 88.43,
+          "y": 159.96,
+          "contact": true
+        },
+        {
+          "x": 104.48,
+          "y": 153.99,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "feet": [
+        {
+          "x": 101.48,
+          "y": 159.96,
+          "contact": true
+        },
+        {
+          "x": 89.83,
+          "y": 153.68,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "feet": [
+        {
+          "x": 114.52,
+          "y": 159.96,
+          "contact": true
+        },
+        {
+          "x": 76.25,
+          "y": 157.01,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "feet": [
+        {
+          "x": 127.57,
+          "y": 159.96,
+          "contact": true
+        },
+        {
+          "x": 66.24,
+          "y": 162.73,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 6,
+      "feet": [
+        {
+          "x": 126.86,
+          "y": 155.63,
+          "contact": false
+        },
+        {
+          "x": 62.35,
+          "y": 168.04,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 7,
+      "feet": [
+        {
+          "x": 117.66,
+          "y": 149.73,
+          "contact": false
+        },
+        {
+          "x": 75.39,
+          "y": 168.04,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 8,
+      "feet": [
+        {
+          "x": 104.48,
+          "y": 145.91,
+          "contact": false
+        },
+        {
+          "x": 88.43,
+          "y": 168.04,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 9,
+      "feet": [
+        {
+          "x": 89.83,
+          "y": 145.6,
+          "contact": false
+        },
+        {
+          "x": 101.48,
+          "y": 168.04,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 10,
+      "feet": [
+        {
+          "x": 76.25,
+          "y": 148.93,
+          "contact": false
+        },
+        {
+          "x": 114.52,
+          "y": 168.04,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 11,
+      "feet": [
+        {
+          "x": 66.24,
+          "y": 154.64,
+          "contact": false
+        },
+        {
+          "x": 127.57,
+          "y": 168.04,
+          "contact": true
+        }
+      ]
+    }
+  ],
+  "NW": [
+    {
+      "frame": 0,
+      "feet": [
+        {
+          "x": 77.15,
+          "y": 147.4,
+          "contact": true
+        },
+        {
+          "x": 112.87,
+          "y": 175.12,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "feet": [
+        {
+          "x": 86.38,
+          "y": 152.73,
+          "contact": true
+        },
+        {
+          "x": 106.37,
+          "y": 165.48,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "feet": [
+        {
+          "x": 95.6,
+          "y": 158.05,
+          "contact": true
+        },
+        {
+          "x": 97.05,
+          "y": 156.27,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "feet": [
+        {
+          "x": 104.82,
+          "y": 163.38,
+          "contact": true
+        },
+        {
+          "x": 86.69,
+          "y": 149.98,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "feet": [
+        {
+          "x": 114.05,
+          "y": 168.7,
+          "contact": true
+        },
+        {
+          "x": 77.08,
+          "y": 147.76,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "feet": [
+        {
+          "x": 123.27,
+          "y": 174.03,
+          "contact": true
+        },
+        {
+          "x": 70.01,
+          "y": 149.39,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 6,
+      "feet": [
+        {
+          "x": 122.77,
+          "y": 169.41,
+          "contact": false
+        },
+        {
+          "x": 67.25,
+          "y": 153.12,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 7,
+      "feet": [
+        {
+          "x": 116.27,
+          "y": 159.76,
+          "contact": false
+        },
+        {
+          "x": 76.48,
+          "y": 158.44,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 8,
+      "feet": [
+        {
+          "x": 106.95,
+          "y": 150.55,
+          "contact": false
+        },
+        {
+          "x": 85.7,
+          "y": 163.77,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 9,
+      "feet": [
+        {
+          "x": 96.59,
+          "y": 144.27,
+          "contact": false
+        },
+        {
+          "x": 94.92,
+          "y": 169.09,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 10,
+      "feet": [
+        {
+          "x": 86.98,
+          "y": 142.05,
+          "contact": false
+        },
+        {
+          "x": 104.15,
+          "y": 174.42,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 11,
+      "feet": [
+        {
+          "x": 79.91,
+          "y": 143.68,
+          "contact": false
+        },
+        {
+          "x": 113.37,
+          "y": 179.74,
+          "contact": true
+        }
+      ]
+    }
+  ],
+  "N": [
+    {
+      "frame": 0,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 144.57,
+          "contact": true
+        },
+        {
+          "x": 89.0,
+          "y": 177.48,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 152.1,
+          "contact": true
+        },
+        {
+          "x": 89.0,
+          "y": 166.28,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 159.63,
+          "contact": true
+        },
+        {
+          "x": 89.0,
+          "y": 154.84,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 167.16,
+          "contact": true
+        },
+        {
+          "x": 89.0,
+          "y": 146.08,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 174.69,
+          "contact": true
+        },
+        {
+          "x": 89.0,
+          "y": 141.57,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 182.22,
+          "contact": true
+        },
+        {
+          "x": 89.0,
+          "y": 141.5,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 6,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 177.48,
+          "contact": false
+        },
+        {
+          "x": 89.0,
+          "y": 144.57,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 7,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 166.28,
+          "contact": false
+        },
+        {
+          "x": 89.0,
+          "y": 152.1,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 8,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 154.84,
+          "contact": false
+        },
+        {
+          "x": 89.0,
+          "y": 159.63,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 9,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 146.08,
+          "contact": false
+        },
+        {
+          "x": 89.0,
+          "y": 167.16,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 10,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 141.57,
+          "contact": false
+        },
+        {
+          "x": 89.0,
+          "y": 174.69,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 11,
+      "feet": [
+        {
+          "x": 103.0,
+          "y": 141.5,
+          "contact": false
+        },
+        {
+          "x": 89.0,
+          "y": 182.22,
+          "contact": true
+        }
+      ]
+    }
+  ],
+  "NE": [
+    {
+      "frame": 0,
+      "feet": [
+        {
+          "x": 124.75,
+          "y": 153.12,
+          "contact": true
+        },
+        {
+          "x": 69.23,
+          "y": 169.41,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "feet": [
+        {
+          "x": 115.52,
+          "y": 158.44,
+          "contact": true
+        },
+        {
+          "x": 75.73,
+          "y": 159.76,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "feet": [
+        {
+          "x": 106.3,
+          "y": 163.77,
+          "contact": true
+        },
+        {
+          "x": 85.05,
+          "y": 150.55,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "feet": [
+        {
+          "x": 97.08,
+          "y": 169.09,
+          "contact": true
+        },
+        {
+          "x": 95.41,
+          "y": 144.27,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "feet": [
+        {
+          "x": 87.85,
+          "y": 174.42,
+          "contact": true
+        },
+        {
+          "x": 105.02,
+          "y": 142.05,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "feet": [
+        {
+          "x": 78.63,
+          "y": 179.74,
+          "contact": true
+        },
+        {
+          "x": 112.09,
+          "y": 143.68,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 6,
+      "feet": [
+        {
+          "x": 79.13,
+          "y": 175.12,
+          "contact": false
+        },
+        {
+          "x": 114.85,
+          "y": 147.4,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 7,
+      "feet": [
+        {
+          "x": 85.63,
+          "y": 165.48,
+          "contact": false
+        },
+        {
+          "x": 105.62,
+          "y": 152.73,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 8,
+      "feet": [
+        {
+          "x": 94.95,
+          "y": 156.27,
+          "contact": false
+        },
+        {
+          "x": 96.4,
+          "y": 158.05,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 9,
+      "feet": [
+        {
+          "x": 105.31,
+          "y": 149.98,
+          "contact": false
+        },
+        {
+          "x": 87.18,
+          "y": 163.38,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 10,
+      "feet": [
+        {
+          "x": 114.92,
+          "y": 147.76,
+          "contact": false
+        },
+        {
+          "x": 77.95,
+          "y": 168.7,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 11,
+      "feet": [
+        {
+          "x": 121.99,
+          "y": 149.39,
+          "contact": false
+        },
+        {
+          "x": 68.73,
+          "y": 174.03,
+          "contact": true
+        }
+      ]
+    }
+  ],
+  "E": [
+    {
+      "frame": 0,
+      "feet": [
+        {
+          "x": 129.65,
+          "y": 168.04,
+          "contact": true
+        },
+        {
+          "x": 65.14,
+          "y": 155.63,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "feet": [
+        {
+          "x": 116.61,
+          "y": 168.04,
+          "contact": true
+        },
+        {
+          "x": 74.34,
+          "y": 149.73,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "feet": [
+        {
+          "x": 103.57,
+          "y": 168.04,
+          "contact": true
+        },
+        {
+          "x": 87.52,
+          "y": 145.91,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "feet": [
+        {
+          "x": 90.52,
+          "y": 168.04,
+          "contact": true
+        },
+        {
+          "x": 102.17,
+          "y": 145.6,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "feet": [
+        {
+          "x": 77.48,
+          "y": 168.04,
+          "contact": true
+        },
+        {
+          "x": 115.75,
+          "y": 148.93,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "feet": [
+        {
+          "x": 64.43,
+          "y": 168.04,
+          "contact": true
+        },
+        {
+          "x": 125.76,
+          "y": 154.64,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 6,
+      "feet": [
+        {
+          "x": 65.14,
+          "y": 163.71,
+          "contact": false
+        },
+        {
+          "x": 129.65,
+          "y": 159.96,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 7,
+      "feet": [
+        {
+          "x": 74.34,
+          "y": 157.82,
+          "contact": false
+        },
+        {
+          "x": 116.61,
+          "y": 159.96,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 8,
+      "feet": [
+        {
+          "x": 87.52,
+          "y": 153.99,
+          "contact": false
+        },
+        {
+          "x": 103.57,
+          "y": 159.96,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 9,
+      "feet": [
+        {
+          "x": 102.17,
+          "y": 153.68,
+          "contact": false
+        },
+        {
+          "x": 90.52,
+          "y": 159.96,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 10,
+      "feet": [
+        {
+          "x": 115.75,
+          "y": 157.01,
+          "contact": false
+        },
+        {
+          "x": 77.48,
+          "y": 159.96,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 11,
+      "feet": [
+        {
+          "x": 125.76,
+          "y": 162.73,
+          "contact": false
+        },
+        {
+          "x": 64.43,
+          "y": 159.96,
+          "contact": true
+        }
+      ]
+    }
+  ],
+  "SE": [
+    {
+      "frame": 0,
+      "feet": [
+        {
+          "x": 114.85,
+          "y": 180.6,
+          "contact": true
+        },
+        {
+          "x": 79.13,
+          "y": 144.21,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "feet": [
+        {
+          "x": 105.62,
+          "y": 175.27,
+          "contact": true
+        },
+        {
+          "x": 85.63,
+          "y": 142.07,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "feet": [
+        {
+          "x": 96.4,
+          "y": 169.95,
+          "contact": true
+        },
+        {
+          "x": 94.95,
+          "y": 143.63,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "feet": [
+        {
+          "x": 87.18,
+          "y": 164.62,
+          "contact": true
+        },
+        {
+          "x": 105.31,
+          "y": 149.3,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "feet": [
+        {
+          "x": 77.95,
+          "y": 159.3,
+          "contact": true
+        },
+        {
+          "x": 114.92,
+          "y": 158.18,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "feet": [
+        {
+          "x": 68.73,
+          "y": 153.97,
+          "contact": true
+        },
+        {
+          "x": 121.99,
+          "y": 167.97,
+          "contact": false
+        }
+      ]
+    },
+    {
+      "frame": 6,
+      "feet": [
+        {
+          "x": 69.23,
+          "y": 149.93,
+          "contact": false
+        },
+        {
+          "x": 124.75,
+          "y": 174.88,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 7,
+      "feet": [
+        {
+          "x": 75.73,
+          "y": 147.79,
+          "contact": false
+        },
+        {
+          "x": 115.52,
+          "y": 169.56,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 8,
+      "feet": [
+        {
+          "x": 85.05,
+          "y": 149.34,
+          "contact": false
+        },
+        {
+          "x": 106.3,
+          "y": 164.23,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 9,
+      "feet": [
+        {
+          "x": 95.41,
+          "y": 155.02,
+          "contact": false
+        },
+        {
+          "x": 97.08,
+          "y": 158.91,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 10,
+      "feet": [
+        {
+          "x": 105.02,
+          "y": 163.89,
+          "contact": false
+        },
+        {
+          "x": 87.85,
+          "y": 153.58,
+          "contact": true
+        }
+      ]
+    },
+    {
+      "frame": 11,
+      "feet": [
+        {
+          "x": 112.09,
+          "y": 173.69,
+          "contact": false
+        },
+        {
+          "x": 78.63,
+          "y": 148.26,
+          "contact": true
+        }
+      ]
+    }
+  ]
+}

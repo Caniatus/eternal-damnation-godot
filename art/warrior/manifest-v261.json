@@ -1,0 +1,1036 @@
+{
+  "project": "Eternal Damnation V2.6.1",
+  "status": "art and technical preview, not production approved",
+  "source": "V2.4 original raster poses preserved; new intermediate motion-compensated frames, no model substitution.",
+  "cell_px": [
+    192,
+    192
+  ],
+  "anchor_px": [
+    96,
+    171
+  ],
+  "dirs": [
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE",
+    "E",
+    "SE"
+  ],
+  "actions": {
+    "idle": {
+      "atlas": "V2.4-idle-atlas.png",
+      "loop": true,
+      "direction_frames": {
+        "S": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            172
+          ]
+        },
+        "SW": {
+          "count": 8,
+          "durations_ms": [
+            160,
+            160,
+            160,
+            160,
+            160,
+            160,
+            160,
+            160
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            172,
+            173,
+            173,
+            173,
+            173
+          ]
+        },
+        "W": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            171
+          ]
+        },
+        "NW": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            172
+          ]
+        },
+        "N": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            172
+          ]
+        },
+        "NE": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            172
+          ]
+        },
+        "E": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ],
+          "anchor_y": [
+            172,
+            172,
+            171,
+            171
+          ]
+        },
+        "SE": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ],
+          "anchor_y": [
+            172,
+            173,
+            173,
+            172
+          ]
+        }
+      }
+    },
+    "walk": {
+      "atlas": "V2.6-walk-atlas.png",
+      "loop": true,
+      "direction_frames": {
+        "S": {
+          "count": 8,
+          "durations_ms": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "start_index": 0,
+          "anchor_y": [
+            172,
+            172,
+            173,
+            171,
+            173,
+            171,
+            172,
+            171
+          ]
+        },
+        "SW": {
+          "count": 16,
+          "durations_ms": [
+            52,
+            53,
+            52,
+            53,
+            52,
+            53,
+            52,
+            53,
+            52,
+            53,
+            52,
+            53,
+            52,
+            53,
+            52,
+            53
+          ],
+          "start_index": 8,
+          "anchor_y": [
+            172,
+            171,
+            172,
+            172,
+            173,
+            171,
+            173,
+            173,
+            173,
+            171,
+            172,
+            171,
+            173,
+            173,
+            173,
+            172
+          ]
+        },
+        "W": {
+          "count": 8,
+          "durations_ms": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "start_index": 24,
+          "anchor_y": [
+            172,
+            172,
+            172,
+            171,
+            173,
+            172,
+            172,
+            171
+          ]
+        },
+        "NW": {
+          "count": 8,
+          "durations_ms": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "start_index": 32,
+          "anchor_y": [
+            173,
+            172,
+            173,
+            171,
+            172,
+            172,
+            173,
+            171
+          ]
+        },
+        "N": {
+          "count": 8,
+          "durations_ms": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "start_index": 40,
+          "anchor_y": [
+            172,
+            171,
+            172,
+            171,
+            173,
+            173,
+            173,
+            172
+          ]
+        },
+        "NE": {
+          "count": 8,
+          "durations_ms": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "start_index": 48,
+          "anchor_y": [
+            173,
+            171,
+            172,
+            171,
+            172,
+            172,
+            174,
+            173
+          ]
+        },
+        "E": {
+          "count": 8,
+          "durations_ms": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "start_index": 56,
+          "anchor_y": [
+            172,
+            172,
+            172,
+            171,
+            172,
+            172,
+            173,
+            171
+          ]
+        },
+        "SE": {
+          "count": 8,
+          "durations_ms": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "start_index": 64,
+          "anchor_y": [
+            173,
+            172,
+            172,
+            172,
+            173,
+            172,
+            172,
+            172
+          ]
+        }
+      }
+    },
+    "run": {
+      "atlas": "V2.6.1-run-atlas.png",
+      "loop": true,
+      "direction_frames": {
+        "S": {
+          "count": 12,
+          "start_index": 0,
+          "durations_ms": [
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48
+          ],
+          "anchor_y": [
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164
+          ]
+        },
+        "SW": {
+          "count": 12,
+          "start_index": 12,
+          "durations_ms": [
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48
+          ],
+          "anchor_y": [
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164
+          ]
+        },
+        "W": {
+          "count": 12,
+          "start_index": 24,
+          "durations_ms": [
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48
+          ],
+          "anchor_y": [
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164
+          ]
+        },
+        "NW": {
+          "count": 12,
+          "start_index": 36,
+          "durations_ms": [
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48
+          ],
+          "anchor_y": [
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164
+          ]
+        },
+        "N": {
+          "count": 12,
+          "start_index": 48,
+          "durations_ms": [
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48
+          ],
+          "anchor_y": [
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164
+          ]
+        },
+        "NE": {
+          "count": 12,
+          "start_index": 60,
+          "durations_ms": [
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48
+          ],
+          "anchor_y": [
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164
+          ]
+        },
+        "E": {
+          "count": 12,
+          "start_index": 72,
+          "durations_ms": [
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48
+          ],
+          "anchor_y": [
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164
+          ]
+        },
+        "SE": {
+          "count": 12,
+          "start_index": 84,
+          "durations_ms": [
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48
+          ],
+          "anchor_y": [
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164,
+            164
+          ]
+        }
+      }
+    },
+    "attack": {
+      "atlas": "V2.4-attack-atlas.png",
+      "loop": false,
+      "direction_frames": {
+        "S": {
+          "count": 4,
+          "durations_ms": [
+            130,
+            180,
+            110,
+            230
+          ],
+          "anchor_y": [
+            171,
+            173,
+            173,
+            173
+          ],
+          "impact_frame": 2
+        },
+        "SW": {
+          "count": 8,
+          "durations_ms": [
+            80,
+            90,
+            100,
+            90,
+            80,
+            80,
+            100,
+            130
+          ],
+          "anchor_y": [
+            173,
+            172,
+            173,
+            172,
+            173,
+            173,
+            173,
+            173
+          ],
+          "impact_frame": 4
+        },
+        "W": {
+          "count": 4,
+          "durations_ms": [
+            130,
+            180,
+            110,
+            230
+          ],
+          "anchor_y": [
+            172,
+            173,
+            172,
+            172
+          ],
+          "impact_frame": 2
+        },
+        "NW": {
+          "count": 4,
+          "durations_ms": [
+            130,
+            180,
+            110,
+            230
+          ],
+          "anchor_y": [
+            173,
+            173,
+            173,
+            173
+          ],
+          "impact_frame": 2
+        },
+        "N": {
+          "count": 4,
+          "durations_ms": [
+            130,
+            180,
+            110,
+            230
+          ],
+          "anchor_y": [
+            173,
+            173,
+            173,
+            173
+          ],
+          "impact_frame": 2
+        },
+        "NE": {
+          "count": 4,
+          "durations_ms": [
+            130,
+            180,
+            110,
+            230
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            172
+          ],
+          "impact_frame": 2
+        },
+        "E": {
+          "count": 4,
+          "durations_ms": [
+            130,
+            180,
+            110,
+            230
+          ],
+          "anchor_y": [
+            171,
+            172,
+            172,
+            173
+          ],
+          "impact_frame": 2
+        },
+        "SE": {
+          "count": 4,
+          "durations_ms": [
+            130,
+            180,
+            110,
+            230
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            172
+          ],
+          "impact_frame": 2
+        }
+      }
+    },
+    "hit": {
+      "atlas": "V2.4-hit-atlas.png",
+      "loop": false,
+      "direction_frames": {
+        "S": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ],
+          "anchor_y": [
+            172,
+            173,
+            172,
+            172
+          ]
+        },
+        "SW": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ],
+          "anchor_y": [
+            172,
+            173,
+            173,
+            172
+          ]
+        },
+        "W": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ],
+          "anchor_y": [
+            171,
+            172,
+            172,
+            171
+          ]
+        },
+        "NW": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ],
+          "anchor_y": [
+            173,
+            172,
+            172,
+            172
+          ]
+        },
+        "N": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ],
+          "anchor_y": [
+            172,
+            173,
+            173,
+            173
+          ]
+        },
+        "NE": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ],
+          "anchor_y": [
+            172,
+            171,
+            172,
+            172
+          ]
+        },
+        "E": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            172
+          ]
+        },
+        "SE": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ],
+          "anchor_y": [
+            173,
+            172,
+            173,
+            173
+          ]
+        }
+      }
+    },
+    "death": {
+      "atlas": "V2.4-death-atlas.png",
+      "loop": false,
+      "direction_frames": {
+        "S": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            171
+          ]
+        },
+        "SW": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ],
+          "anchor_y": [
+            172,
+            172,
+            173,
+            172
+          ]
+        },
+        "W": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            172
+          ]
+        },
+        "NW": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ],
+          "anchor_y": [
+            172,
+            173,
+            171,
+            172
+          ]
+        },
+        "N": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            173
+          ]
+        },
+        "NE": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ],
+          "anchor_y": [
+            172,
+            173,
+            172,
+            172
+          ]
+        },
+        "E": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ],
+          "anchor_y": [
+            172,
+            172,
+            172,
+            173
+          ]
+        },
+        "SE": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ],
+          "anchor_y": [
+            173,
+            172,
+            173,
+            173
+          ]
+        }
+      }
+    }
+  },
+  "notes": [
+    "Four newly generated key poses per direction; preserved eight approved original SW frames for idle, walk, attack.",
+    "The four-pose cycles are provisional. Some AI-generated contours, body poses and sword angles may vary; require visual QA and in-game testing.",
+    "Non-loop damage and death; hold last frame after death.",
+    "All original V2.3 assets copied unchanged inside package; scenario and repository untouched."
+  ],
+  "run_source": "V2.4 original raster body and manually segmented leg art, direct 12-pose sagittal IK, 8 projections; no optical flow."
+}
