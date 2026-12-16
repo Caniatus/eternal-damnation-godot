@@ -690,33 +690,45 @@ func _register_occluder(first: int, bounds: AABB) -> void:
 				material = node.multimesh.mesh.surface_get_material(0)
 			if material is StandardMaterial3D:
 				var faded := material.duplicate() as StandardMaterial3D
-				faded.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
-				faded.albedo_color.a = 0.20
-				parts.append({"node":node,"original":original,"fade":faded})
+				faded.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				faded.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+				faded.albedo_color.a = 0.12
+				parts.append({"node":node,"original":original,"fade":faded,"shadow":node.cast_shadow})
 		elif node is Label3D:
 			parts.append({"node":node})
 	occluders.append({"bounds":bounds,"parts":parts,"faded":false})
 
 func _update_occlusion() -> void:
-	# Only foreground buildings intersecting the actual viewing ray are cut away.
-	var look := camera.global_transform.basis.z.normalized()
+	# Trace the projected billboard, not a world-vertical capsule.
+	# Hysteresis prevents popping at the threshold and alpha blend works in GL.
+	var screen_basis := camera.global_transform.basis
+	var look := screen_basis.z.normalized()
+	var up := screen_basis.y.normalized()
+	var right := screen_basis.x.normalized()
 	for group in occluders:
 		var bounds: AABB = group["bounds"]
+		bounds = bounds.grow(0.30 if bool(group["faded"]) else 0.15)
 		var blocked := false
-		for height in [0.35,0.85,1.4]:
-			var at := player.position+Vector3(0,height,0)
-			if bounds.intersects_segment(at,at+look*25.0) != null:
-				blocked = true
+		for height in [0.10,0.55,1.05,1.55]:
+			for width in [-0.20,0.0,0.20]:
+				var at := player.position+up*float(height)+right*float(width)
+				if bounds.intersects_segment(at,at+look*25.0) != null:
+					blocked = true
+					break
+			if blocked:
 				break
 		if blocked == bool(group["faded"]):
 			continue
 		group["faded"] = blocked
+		if record_mode:
+			print("V251_OCCLUSION ",record_time," faded=",blocked," position=",player.position)
 		for part in group["parts"]:
 			var node: Node3D = part["node"]
 			if node is Label3D:
 				node.visible = not blocked
 			else:
 				node.material_override = part["fade"] if blocked else part["original"]
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if blocked else part["shadow"]
 
 func _wet_road_material(source: StandardMaterial3D) -> ShaderMaterial:
 	var shader := Shader.new()
@@ -733,7 +745,7 @@ void fragment() {
 	vec2 p = world_pos.xz;
 	float pattern = sin(p.x*1.55 + sin(p.y*1.30)*1.3) + sin(p.y*2.1 + cos(p.x*0.8)*1.8) + 0.32*sin(p.x*6.0+p.y*4.0);
 	float wet = smoothstep(0.85,1.55,pattern);
-	ALBEDO = texture(albedo_tex,uv).rgb * tint.rgb * mix(0.96,0.70,wet);
+	ALBEDO = texture(albedo_tex,uv).rgb * tint.rgb * mix(0.96,0.82,wet);
 	NORMAL_MAP = texture(normal_tex,uv).rgb;
 	NORMAL_MAP_DEPTH = mix(0.48,0.22,wet);
 	ROUGHNESS = mix(clamp(texture(rough_tex,uv).r*0.78,0.35,0.85),0.21,wet);
