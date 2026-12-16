@@ -14,3 +14,17 @@ def download(row):
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
  list(pool.map(download,items))
 print('Verified',len(items),'CC0 asset files')
+
+# Explicit mipmap import descriptors for the 15 PBR maps, to avoid sparkling at distance.
+# Godot path hashing matches the imported resource cache naming convention.
+for path in sorted((root/'art/textures').glob('*.jpg')):
+    rel='res://'+path.relative_to(root).as_posix()
+    digest=hashlib.md5(rel.encode()).hexdigest()
+    target='res://.godot/imported/'+path.name+'-'+digest+'.ctex'
+    descriptor=path.with_suffix(path.suffix+'.import')
+    if descriptor.exists():
+        text=descriptor.read_text()
+        text=text.replace('mipmaps/generate=false','mipmaps/generate=true')
+    else:
+        text='[remap]\nimporter="texture"\ntype="CompressedTexture2D"\npath="'+target+'"\nmetadata={ "vram_texture": false }\n\n[deps]\nsource_file="'+rel+'"\ndest_files=["'+target+'"]\n\n[params]\ncompress/mode=0\nmipmaps/generate=true\ndetect_3d/compress_to=0\n'
+    descriptor.write_text(text)

@@ -1,0 +1,89 @@
+name: Morveth V2.5.1 motion preview
+on:
+  push:
+    branches: [v2.5.1-motion-preview]
+permissions:
+  contents: read
+concurrency:
+  group: morveth-v251-preview
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify CC0 art
+        run: |
+          for attempt in 1 2 3; do
+            rm -rf /var/lib/apt/lists/*
+            apt-get update -qq && apt-get install -y -qq python3 curl ca-certificates unzip && break
+            sleep 5
+          done
+          command -v python3 && command -v curl && command -v unzip
+          python3 fetch_art.py
+      - name: Prepare Godot export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$target"
+          for filename in web_nothreads_debug.zip web_nothreads_release.zip; do
+            if [ ! -s "$target/$filename" ]; then
+              source="$(find /root /opt /usr/local /usr/share -type f -name "$filename" -print -quit 2>/dev/null || true)"
+              if [ -n "$source" ]; then
+                cp "$source" "$target/$filename"
+              fi
+            fi
+          done
+          if [ ! -s "$target/web_nothreads_debug.zip" ] || [ ! -s "$target/web_nothreads_release.zip" ]; then
+            tmp="$(mktemp -d)"
+            curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o "$tmp/templates.tpz"
+            unzip -jo "$tmp/templates.tpz" 'templates/web_nothreads_*.zip' -d "$target"
+            rm -rf "$tmp"
+          fi
+          test -s "$target/web_nothreads_debug.zip"
+          test -s "$target/web_nothreads_release.zip"
+      - name: Import and validate
+        run: godot --headless --editor --import --path . --quit
+      - name: Smoke test
+        run: godot --headless --path . --quit-after 10
+      - name: V1 physics and navigation tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 35s godot --headless --path . -- --self-test 2>&1 | tee /tmp/v1-test.log
+          grep -q "V1_TEST PASS" /tmp/v1-test.log
+          grep -q "V25_TEST PASS" /tmp/v1-test.log
+          grep -q "V251_TEST PASS" /tmp/v1-test.log
+      - name: Export
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release Web build/index.html
+          test -s build/index.html
+          test -s build/index.wasm
+      - name: Record continuous real Godot gameplay
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            rm -rf /var/lib/apt/lists/*
+            apt-get update -qq && apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglx-mesa0 libfontconfig1 libxcursor1 libxinerama1 libxrandr2 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxext6 libx11-6 ffmpeg && break
+            sleep 5
+          done
+          mkdir -p captures
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 420s xvfb-run -a -s "-screen 0 960x540x24" godot --path . --display-driver x11 --rendering-method gl_compatibility --resolution 960x540 --write-movie "$(pwd)/captures/morveth-v251.avi" --fixed-fps 24 --disable-vsync -- --record-v251 2>&1 | tee /tmp/v251-record.log
+          grep -q "V251_RECORD PASS" /tmp/v251-record.log
+          if grep -qE 'SHADER ERROR|SCRIPT ERROR' /tmp/v251-record.log; then exit 1; fi
+          ffmpeg -hide_banner -loglevel error -y -i captures/morveth-v251.avi -c:v libx264 -crf 21 -preset fast -pix_fmt yuv420p -movflags +faststart -an captures/Morveth-V2.5.1-Movimentacao.mp4
+          test -s captures/Morveth-V2.5.1-Movimentacao.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 captures/Morveth-V2.5.1-Movimentacao.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morveth-v251-gameplay
+          path: captures/Morveth-V2.5.1-Movimentacao.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morveth-v251-web
+          path: build

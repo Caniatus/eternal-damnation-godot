@@ -1,6 +1,9 @@
 extends Node3D
 # V2.5: approved V2.4 directional sprite atlas in unchanged V2.1 Morveth.
-const SPEED := 4.8
+const SPEED := 1.85
+const RUN_SPEED := 3.1
+const WALK_CYCLE_METERS := 1.16
+const RUN_CYCLE_METERS := 1.55
 const CELL := 0.5
 const LIMIT := 13.5
 const CAMERA_OFFSET := Vector3(12.0, 12.0, 12.0)
@@ -20,6 +23,14 @@ var route := PackedVector3Array()
 var goal := Vector3.ZERO
 var zoom := 11.5
 var stride := 0.0
+var gait_phase := 0.0
+var occluders: Array[Dictionary] = []
+var shadow: MeshInstance3D
+var record_mode := false
+var record_time := 0.0
+var record_stage := -1
+var light_tick := 0.0
+var hud_tick := 0.0
 var test_mode := false
 var blocks: Array[Rect2] = []
 var mats: Dictionary = {}
@@ -31,6 +42,7 @@ var elapsed := 0.0
 
 func _ready() -> void:
 	test_mode = "--self-test" in OS.get_cmdline_user_args()
+	record_mode = "--record-v251" in OS.get_cmdline_user_args()
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -43,7 +55,7 @@ func _ready() -> void:
 	sun.rotation_degrees = Vector3(-52, -38, 0)
 	sun.light_energy = 0.60
 	sun.light_color = Color("#b9cae1")
-	sun.directional_shadow_max_distance = 42.0
+	sun.directional_shadow_max_distance = 25.0
 	sun.shadow_enabled = true
 	add_child(sun)
 	_build_morveth()
@@ -82,6 +94,9 @@ func _ready() -> void:
 	add_child(marker)
 	marker.hide()
 	_make_hud()
+	if record_mode:
+		zoom = 8.0
+		camera.size = zoom
 	if "--capture" in OS.get_cmdline_user_args():
 		_capture.call_deferred()
 	if test_mode:
@@ -173,6 +188,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _reset_player() -> void:
 	locked_action = ""
+	gait_phase = 0.0
 	facing = "SW"
 	_set_animation("idle")
 	player.position = Vector3(0,0.06,2)
@@ -181,6 +197,8 @@ func _reset_player() -> void:
 	marker.hide()
 	zoom = 11.5
 	camera.position = player.position + CAMERA_OFFSET
+	player.reset_physics_interpolation()
+	camera.reset_physics_interpolation()
 
 func _keyboard_direction() -> Vector3:
 	var axes := Vector2.ZERO
@@ -198,45 +216,100 @@ func _keyboard_direction() -> Vector3:
 	forward.y = 0.0
 	return (right.normalized()*axes.x + forward.normalized()*axes.y).normalized()
 
-func _route_direction(delta: float) -> Vector3:
+func _route_direction(delta: float, speed: float = SPEED) -> Vector3:
 	while not route.is_empty():
 		var diff := route[0]-player.position
 		diff.y = 0.0
-		if diff.length() <= 0.10:
+		if diff.length() <= 0.065:
 			route.remove_at(0)
 		else:
-			return diff.normalized()*minf(1.0,diff.length()/(SPEED*delta))
+			return diff.normalized()*minf(1.0,diff.length()/(speed*delta))
 	marker.hide()
 	return Vector3.ZERO
 
+# The same physics/controller path is used by real play and the recorded test.
 func _physics_process(delta: float) -> void:
 	if test_mode:
 		return
 	var direction := _keyboard_direction()
+	var running := Input.is_physical_key_pressed(KEY_SHIFT)
+	if record_mode:
+		record_time += delta
+		direction = _record_direction()
+		running = record_time > 5.4 and record_time < 7.4
+	var speed := RUN_SPEED if running else SPEED
 	if direction.length_squared() > 0.0:
 		route.clear()
 		marker.hide()
 	else:
-		direction = _route_direction(delta)
-	if locked_action == "death":
+		direction = _route_direction(delta, speed)
+	if not locked_action.is_empty():
 		direction = Vector3.ZERO
-		route.clear()
-		marker.hide()
-	player.velocity = direction*SPEED
+		if locked_action == "death":
+			route.clear()
+			marker.hide()
+	var before := player.position
+	player.velocity = direction*speed
 	player.move_and_slide()
-	var moving := direction.length_squared() > 0.001
-	if locked_action.is_empty():
-		if moving:
-			facing = _direction_name(direction)
-			_set_animation("run" if Input.is_physical_key_pressed(KEY_SHIFT) else "walk")
-		else:
-			_set_animation("idle")
+	var actual := player.position-before
+	actual.y = 0.0
+	_update_gait(actual, running)
 	camera.position = camera.position.lerp(player.position+CAMERA_OFFSET,1.0-exp(-delta*8.0))
 	camera.size = lerpf(camera.size,zoom,1.0-exp(-delta*10.0))
+	_update_occlusion()
 	elapsed += delta
-	for i in range(torchlights.size()):
-		torchlights[i].light_energy = 1.35 + sin(elapsed*7.0+i*2.1)*0.17
-	hud.text = "ETERNAL DAMNATION  |  V2.5 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: corrida visual  •  Espaço: ataque  •  H: dano  •  K: morte\nFPS: %d   |   Zoom: %.1f   |   %s" % [Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
+	light_tick += delta
+	if light_tick >= 0.10:
+		light_tick = 0.0
+		for i in range(torchlights.size()):
+			torchlights[i].light_energy = 1.35 + sin(elapsed*7.0+i*2.1)*0.12
+	hud_tick += delta
+	if hud_tick >= 0.20:
+		hud_tick = 0.0
+		hud.text = "ETERNAL DAMNATION  |  V2.5.1 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: correr  •  Espaço: ataque  •  H: dano  •  K: morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
+	if record_mode and record_time >= 13.0:
+		print("V251_RECORD PASS: ",player.position)
+		get_tree().quit()
+
+func _update_gait(actual: Vector3, running: bool) -> void:
+	if not locked_action.is_empty():
+		return
+	var distance := actual.length()
+	if distance <= 0.0008:
+		_set_animation("idle")
+		return
+	var direction := _direction_name(actual)
+	# Preserve phase on turns and change gait by distance, never wall-clock speed.
+	facing = direction
+	var action := "run" if running else "walk"
+	var cycle := RUN_CYCLE_METERS if running else WALK_CYCLE_METERS
+	gait_phase = fposmod(gait_phase+distance/cycle,1.0)
+	_set_animation(action)
+	var count := warrior.sprite_frames.get_frame_count(warrior.animation)
+	var phase := gait_phase*count
+	warrior.set_frame_and_progress(clampi(floori(phase),0,count-1),fposmod(phase,1.0))
+
+func _record_direction() -> Vector3:
+	# Test all eight screen directions, then running and the real click-to-move path.
+	var right := camera.global_transform.basis.x
+	var forward := -camera.global_transform.basis.z
+	right.y = 0.0
+	forward.y = 0.0
+	if record_time < 0.6:
+		return Vector3.ZERO
+	if record_time < 5.4:
+		var index := clampi(floori((record_time-0.6)/0.6),0,7)
+		var angle := float(index)*PI/4.0
+		return (-right.normalized()*sin(angle)-forward.normalized()*cos(angle)).normalized()
+	if record_time < 7.4:
+		return right.normalized() if record_time < 6.4 else -right.normalized()
+	if record_stage < 0:
+		record_stage = 0
+		_set_target(Vector3(4.1,0,-2.7))
+	elif record_stage == 0 and route.is_empty():
+		record_stage = 1
+		_set_target(Vector3(4.0,0,-4.4))
+	return Vector3.ZERO
 
 func _make_hud() -> void:
 	var ui := CanvasLayer.new()
@@ -297,7 +370,7 @@ func _self_test() -> void:
 				push_error("V1_TEST: path intersects obstacle")
 				get_tree().quit(1)
 				return
-	for frame in range(320):
+	for frame in range(700):
 		var direction := _route_direction(1.0/60.0)
 		player.velocity = direction*SPEED
 		player.move_and_slide()
@@ -321,6 +394,32 @@ func _self_test() -> void:
 	if camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
 		get_tree().quit(1)
 		return
+	# Gait regression: no displacement => idle; distance step => correct phase.
+	locked_action = ""
+	gait_phase = 0.0
+	_update_gait(Vector3(WALK_CYCLE_METERS*0.25,0,0),false)
+	if absf(gait_phase-0.25) > 0.001 or visual_action != "walk":
+		push_error("V251_TEST gait phase failed")
+		get_tree().quit(1)
+		return
+	_update_gait(Vector3.ZERO,false)
+	if visual_action != "idle" or absf(gait_phase-0.25) > 0.001:
+		push_error("V251_TEST blocked movement animated")
+		get_tree().quit(1)
+		return
+	player.position = Vector3(4.1,0.06,-3.5)
+	_update_occlusion()
+	if not bool(occluders.back()["faded"]):
+		push_error("V251_TEST stall occlusion not detected")
+		get_tree().quit(1)
+		return
+	player.position = Vector3(0,0.06,2)
+	_update_occlusion()
+	if bool(occluders.back()["faded"]):
+		push_error("V251_TEST stall visibility not restored")
+		get_tree().quit(1)
+		return
+	print("V251_TEST PASS: distance cadence, stationary idle, foreground occlusion and restoration")
 	print("V1_TEST PASS: Morveth pathfinding, navigation arrival, building collision, orthographic camera")
 	get_tree().quit(0)
 
@@ -382,7 +481,8 @@ func _material(key: String, color: Color, kind: String = "", rough: float = 0.85
 		m.albedo_texture = load("res://art/textures/"+stem+"_albedo.jpg") as Texture2D
 		m.normal_enabled = true
 		m.normal_texture = load("res://art/textures/"+stem+"_normal.jpg") as Texture2D
-		m.normal_scale = 0.95
+		m.normal_scale = 0.52
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		m.roughness_texture = load("res://art/textures/"+stem+"_roughness.jpg") as Texture2D
 		m.uv1_scale = Vector3(repeat,repeat,1)
 		m.albedo_color = color.lerp(Color.WHITE,0.65)
@@ -464,7 +564,7 @@ func _lamp(p: Vector3, is_post: bool = true) -> void:
 	light.position = at
 	light.light_color = Color("#ffb36b")
 	light.light_energy = 1.4
-	light.omni_range = 6.0
+	light.omni_range = 5.5
 	light.omni_attenuation = 1.5
 	light.shadow_enabled = false
 	torchlights.append(light)
@@ -477,6 +577,8 @@ func _window(center: Vector3, rot: Basis, x: float, y: float, z: float, w: float
 	_part("wood",center,rot,Vector3(x,y-h/2-0.08,z+0.12),Vector3(w+0.3,0.13,0.32))
 
 func _house(center: Vector3, w: float, d: float, h: float, yaw: float, roof: String, shop: String) -> void:
+	_flush_details()
+	var start_index := get_child_count()
 	var rot := Basis(Vector3.UP,yaw)
 	var front := d/2.0
 	var half := w/2.0
@@ -538,6 +640,9 @@ func _house(center: Vector3, w: float, d: float, h: float, yaw: float, roof: Str
 	sign.modulate = Color("#edc59a")
 	sign.outline_size = 5
 	_part("wood",center,rot,Vector3(0,2.29,front+0.16),Vector3(1.90,0.42,0.12))
+	_flush_details()
+	_register_occluder(start_index, AABB(center+Vector3(-world_size.x/2-0.38,0,-world_size.z/2-0.38),Vector3(world_size.x+0.76,h+rise+0.9,world_size.z+0.76)))
+
 
 func _crate(p: Vector3, size: float = 0.78) -> void:
 	_import_prop("res://art/models/crate/wooden_crate_01.gltf",p,size,rng.randf_range(-0.32,0.32))
@@ -557,6 +662,8 @@ func _tree(p: Vector3, red: bool) -> void:
 	_round("redleaf" if red else "leaf",p+Vector3(0,3.0,0),Vector3(1.5,1.1,1.4),true)
 
 func _stall(center: Vector3, yaw: float, color: String) -> void:
+	_flush_details()
+	var start_index := get_child_count()
 	var rot := Basis(Vector3.UP,yaw)
 	for x in [-1,1]:
 		for z in [-1,1]:
@@ -569,6 +676,77 @@ func _stall(center: Vector3, yaw: float, color: String) -> void:
 		var pos := center+rot*Vector3(-0.8+i*0.4,1.03,0.12)
 		_round("pot" if i%2==0 else "amber",pos,Vector3(0.22,0.25,0.22))
 	_collider(center+Vector3(0,0.7,0),Vector3(2.5,1.4,1.35) if absf(yaw)<0.1 else Vector3(1.35,1.4,2.5))
+	_flush_details()
+	_register_occluder(start_index,AABB(center+Vector3(-0.9,0,-1.45),Vector3(1.8,2.5,2.9)))
+
+func _register_occluder(first: int, bounds: AABB) -> void:
+	var parts: Array[Dictionary] = []
+	for i in range(first,get_child_count()):
+		var node := get_child(i)
+		if node is GeometryInstance3D and not node is Label3D:
+			var original: Material = node.material_override
+			var material: Material = original
+			if material == null and node is MultiMeshInstance3D:
+				material = node.multimesh.mesh.surface_get_material(0)
+			if material is StandardMaterial3D:
+				var faded := material.duplicate() as StandardMaterial3D
+				faded.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+				faded.albedo_color.a = 0.20
+				parts.append({"node":node,"original":original,"fade":faded})
+		elif node is Label3D:
+			parts.append({"node":node})
+	occluders.append({"bounds":bounds,"parts":parts,"faded":false})
+
+func _update_occlusion() -> void:
+	# Only foreground buildings intersecting the actual viewing ray are cut away.
+	var look := camera.global_transform.basis.z.normalized()
+	for group in occluders:
+		var bounds: AABB = group["bounds"]
+		var blocked := false
+		for height in [0.35,0.85,1.4]:
+			var at := player.position+Vector3(0,height,0)
+			if bounds.intersects_segment(at,at+look*25.0) != null:
+				blocked = true
+				break
+		if blocked == bool(group["faded"]):
+			continue
+		group["faded"] = blocked
+		for part in group["parts"]:
+			var node: Node3D = part["node"]
+			if node is Label3D:
+				node.visible = not blocked
+			else:
+				node.material_override = part["fade"] if blocked else part["original"]
+
+func _wet_road_material(source: StandardMaterial3D) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rough_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 tint : source_color;
+varying vec3 world_pos;
+void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz; }
+void fragment() {
+	vec2 uv = UV * 25.0;
+	vec2 p = world_pos.xz;
+	float pattern = sin(p.x*1.55 + sin(p.y*1.30)*1.3) + sin(p.y*2.1 + cos(p.x*0.8)*1.8) + 0.32*sin(p.x*6.0+p.y*4.0);
+	float wet = smoothstep(0.85,1.55,pattern);
+	ALBEDO = texture(albedo_tex,uv).rgb * tint.rgb * mix(0.96,0.70,wet);
+	NORMAL_MAP = texture(normal_tex,uv).rgb;
+	NORMAL_MAP_DEPTH = mix(0.48,0.22,wet);
+	ROUGHNESS = mix(clamp(texture(rough_tex,uv).r*0.78,0.35,0.85),0.21,wet);
+	SPECULAR = mix(0.28,0.47,wet);
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("albedo_tex",source.albedo_texture)
+	mat.set_shader_parameter("normal_tex",source.normal_texture)
+	mat.set_shader_parameter("rough_tex",source.roughness_texture)
+	mat.set_shader_parameter("tint",source.albedo_color)
+	return mat
+
 
 func _build_morveth() -> void:
 	rng.seed = 1649
@@ -597,7 +775,7 @@ func _build_morveth() -> void:
 	var floor_mat := (mats["cobble"] as StandardMaterial3D).duplicate() as StandardMaterial3D
 	floor_mat.uv1_scale = Vector3(25,25,1)
 	floor_mat.roughness = 0.45
-	floor_mesh.material_override = floor_mat
+	floor_mesh.material_override = _wet_road_material(floor_mat)
 	add_child(floor_mesh)
 	_collider(Vector3(0,-0.25,0),Vector3(28,0.5,28),false)
 	# Invisible exploration boundaries; visible backdrop architecture continues past them.
@@ -641,7 +819,9 @@ func _build_morveth() -> void:
 	for i in range(36):
 		var x := rng.randf_range(-5.5,6.0)
 		var z := rng.randf_range(-5.7,9.0)
-		_round("puddle",Vector3(x,0.012,z),Vector3(rng.randf_range(0.23,0.9),0.012,rng.randf_range(0.23,0.9)))
+		# Consume former puddle RNG values to preserve later roadside placement.
+		rng.randf_range(0.23,0.9)
+		rng.randf_range(0.23,0.9)
 	# Organic road edge: small clumps, irregular fallen leaves.
 	for i in range(85):
 		var x := rng.randf_range(8.0,13.1)*(-1.0 if i%2==0 else 1.0)
@@ -673,23 +853,24 @@ func _build_warrior() -> void:
 	warrior.sprite_frames = frames
 	warrior.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	warrior.pixel_size = 0.0115
-	warrior.offset = Vector2(0,75)
-	warrior.position.y = 0.025
+	warrior.offset = Vector2(0,77)
+	warrior.position.y = -0.035
 	warrior.shaded = false
+	warrior.modulate = Color(1.10,1.07,1.02,1.0)
 	warrior.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	warrior.alpha_scissor_threshold = 0.2
+	warrior.alpha_scissor_threshold = 0.42
 	warrior.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	warrior.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	player.add_child(warrior)
 	warrior.animation_finished.connect(_animation_finished)
 	_set_animation("idle")
 	# Ground-level contact shadow, independent of billboarding.
-	var shadow := MeshInstance3D.new()
+	shadow = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(0.95,0.67)
+	plane.size = Vector2(0.80,0.56)
 	shadow.mesh = plane
 	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([Color(0.03,0.02,0.02,0.60),Color(0.03,0.02,0.02,0.0)])
+	gradient.colors = PackedColorArray([Color(0.03,0.02,0.02,0.77),Color(0.03,0.02,0.02,0.0)])
 	var tex := GradientTexture2D.new()
 	tex.gradient = gradient
 	tex.width = 64
@@ -704,7 +885,7 @@ func _build_warrior() -> void:
 	shadow.material_override = mat
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	player.add_child(shadow)
-	shadow.position.y = -0.025
+	shadow.position.y = -0.046
 
 func _direction_name(direction: Vector3) -> String:
 	var right := camera.global_transform.basis.x
@@ -717,18 +898,14 @@ func _direction_name(direction: Vector3) -> String:
 
 func _set_animation(action: String) -> void:
 	var clip := StringName(action+"_"+facing)
-	if warrior.animation == clip and warrior.is_playing():
-		return
-	var old_phase := 0.0
-	if visual_action == action and warrior.sprite_frames.has_animation(warrior.animation):
-		old_phase = (float(warrior.frame)+warrior.frame_progress)/float(warrior.sprite_frames.get_frame_count(warrior.animation))
-	var preserve_phase := visual_action == action and action in ["idle","walk","run"]
+	var locomotion := action in ["walk","run"]
+	if warrior.animation == clip and visual_action == action:
+		if locomotion or warrior.is_playing() or action == "death":
+			return
 	visual_action = action
 	warrior.play(clip)
-	if preserve_phase:
-		var count := warrior.sprite_frames.get_frame_count(clip)
-		var phase := old_phase*count
-		warrior.set_frame_and_progress(clampi(floori(phase),0,count-1),fposmod(phase,1.0))
+	if locomotion:
+		warrior.pause()
 
 func _trigger_action(action: String) -> void:
 	if not locked_action.is_empty():
