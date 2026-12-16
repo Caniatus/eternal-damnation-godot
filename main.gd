@@ -1,20 +1,24 @@
 extends Node3D
-# V2: Morveth. Original procedural medieval architecture.
+# V2.5: approved V2.4 directional sprite atlas in unchanged V2.1 Morveth.
 const SPEED := 4.8
 const CELL := 0.5
 const LIMIT := 13.5
 const CAMERA_OFFSET := Vector3(12.0, 12.0, 12.0)
 var player: CharacterBody3D
-var avatar: Node3D
-var left_leg: MeshInstance3D
-var right_leg: MeshInstance3D
+const DIRS := ["S","SW","W","NW","N","NE","E","SE"]
+const WARRIOR_PATH := "res://art/warrior/"
+var warrior: AnimatedSprite3D
+var facing := "SW"
+var visual_action := "idle"
+var locked_action := ""
+var sprite_manifest: Dictionary
 var camera: Camera3D
 var marker: MeshInstance3D
 var hud: Label
 var grid := AStarGrid2D.new()
 var route := PackedVector3Array()
 var goal := Vector3.ZERO
-var zoom := 19.0
+var zoom := 11.5
 var stride := 0.0
 var test_mode := false
 var blocks: Array[Rect2] = []
@@ -30,14 +34,14 @@ func _ready() -> void:
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("#161c24")
+	env.environment.background_color = Color("#11171b")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color("#98aecb")
-	env.environment.ambient_light_energy = 0.65
+	env.environment.ambient_light_color = Color("#91a2ba")
+	env.environment.ambient_light_energy = 0.54
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, -38, 0)
-	sun.light_energy = 0.72
+	sun.light_energy = 0.60
 	sun.light_color = Color("#b9cae1")
 	sun.directional_shadow_max_distance = 42.0
 	sun.shadow_enabled = true
@@ -56,13 +60,7 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = 0.8
 	player.add_child(shape)
-	avatar = Node3D.new()
-	player.add_child(avatar)
-	_box(avatar,Vector3(0,0.98,0),Vector3(0.56,0.68,0.34),Color("#665647"))
-	_box(avatar,Vector3(0,1.49,0),Vector3(0.35,0.36,0.35),Color("#b3a39b"))
-	left_leg = _box(avatar,Vector3(-0.15,0.33,0),Vector3(0.22,0.62,0.27),Color("#292b31"))
-	right_leg = _box(avatar,Vector3(0.15,0.33,0),Vector3(0.22,0.62,0.27),Color("#263840"))
-	_box(avatar,Vector3(0,1.17,-0.21),Vector3(0.18,0.18,0.10),Color("#e4b768"))
+	_build_warrior()
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = zoom
@@ -156,9 +154,9 @@ func _set_target(pos: Vector3) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom = clampf(zoom-1.5,8.0,23.0)
+			zoom = clampf(zoom-1.0,7.0,23.0)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom = clampf(zoom+1.5,8.0,23.0)
+			zoom = clampf(zoom+1.0,7.0,23.0)
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			var point: Variant = Plane(Vector3.UP,0.0).intersects_ray(camera.project_ray_origin(event.position),camera.project_ray_normal(event.position))
 			if point is Vector3:
@@ -166,13 +164,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_R:
 			_reset_player()
+		elif event.physical_keycode == KEY_SPACE:
+			_trigger_action("attack")
+		elif event.physical_keycode == KEY_H:
+			_trigger_action("hit")
+		elif event.physical_keycode == KEY_K:
+			_trigger_action("death")
 
 func _reset_player() -> void:
+	locked_action = ""
+	facing = "SW"
+	_set_animation("idle")
 	player.position = Vector3(0,0.06,2)
 	player.velocity = Vector3.ZERO
 	route.clear()
 	marker.hide()
-	zoom = 19.0
+	zoom = 11.5
 	camera.position = player.position + CAMERA_OFFSET
 
 func _keyboard_direction() -> Vector3:
@@ -211,22 +218,25 @@ func _physics_process(delta: float) -> void:
 		marker.hide()
 	else:
 		direction = _route_direction(delta)
+	if locked_action == "death":
+		direction = Vector3.ZERO
+		route.clear()
+		marker.hide()
 	player.velocity = direction*SPEED
 	player.move_and_slide()
-	if direction.length_squared() > 0.001:
-		avatar.rotation.y = lerp_angle(avatar.rotation.y,atan2(-direction.x,-direction.z),minf(delta*12.0,1.0))
-		stride += player.get_real_velocity().length()*delta*3.8
-		left_leg.rotation.x = sin(stride)*0.45
-		right_leg.rotation.x = -left_leg.rotation.x
-	else:
-		left_leg.rotation.x = lerpf(left_leg.rotation.x,0.0,minf(delta*12.0,1.0))
-		right_leg.rotation.x = -left_leg.rotation.x
+	var moving := direction.length_squared() > 0.001
+	if locked_action.is_empty():
+		if moving:
+			facing = _direction_name(direction)
+			_set_animation("run" if Input.is_physical_key_pressed(KEY_SHIFT) else "walk")
+		else:
+			_set_animation("idle")
 	camera.position = camera.position.lerp(player.position+CAMERA_OFFSET,1.0-exp(-delta*8.0))
 	camera.size = lerpf(camera.size,zoom,1.0-exp(-delta*10.0))
 	elapsed += delta
 	for i in range(torchlights.size()):
 		torchlights[i].light_energy = 1.35 + sin(elapsed*7.0+i*2.1)*0.17
-	hud.text = "ETERNAL DAMNATION  |  V2 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nFPS: %d   |   Zoom: %.1f   |   %s" % [Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
+	hud.text = "ETERNAL DAMNATION  |  V2.5 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: corrida visual  •  Espaço: ataque  •  H: dano  •  K: morte\nFPS: %d   |   Zoom: %.1f   |   %s" % [Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
 
 func _make_hud() -> void:
 	var ui := CanvasLayer.new()
@@ -250,7 +260,33 @@ func _make_hud() -> void:
 func _self_test() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	_set_target(Vector3(7,0,-3))
+	var total := 0
+	for action in sprite_manifest["actions"]:
+		for dir in DIRS:
+			var name := StringName(str(action)+"_"+dir)
+			var count := int(sprite_manifest["actions"][action]["direction_frames"][dir]["count"])
+			if not warrior.sprite_frames.has_animation(name) or warrior.sprite_frames.get_frame_count(name) != count:
+				push_error("V25_TEST missing animation "+str(name))
+				get_tree().quit(1)
+				return
+			total += count
+	if warrior.sprite_frames.get_animation_names().size() != 48 or total != 204:
+		push_error("V25_TEST incorrect atlas totals: "+str(total))
+		get_tree().quit(1)
+		return
+	var right := camera.global_transform.basis.x
+	var forward := -camera.global_transform.basis.z
+	right.y = 0
+	forward.y = 0
+	for i in range(8):
+		var angle := float(i)*PI/4.0
+		var direction := -right.normalized()*sin(angle)-forward.normalized()*cos(angle)
+		if _direction_name(direction) != DIRS[i]:
+			push_error("V25_TEST wrong direction")
+			get_tree().quit(1)
+			return
+	print("V25_TEST PASS: 48 clips, 204 frames, 8 directions")
+	_set_target(Vector3(3,0,-3))
 	if route.size() < 3:
 		push_error("V1_TEST: no usable path")
 		get_tree().quit(1)
@@ -268,7 +304,7 @@ func _self_test() -> void:
 		await get_tree().physics_frame
 		if route.is_empty():
 			break
-	if player.position.distance_to(Vector3(7,0.06,-3)) > 0.25:
+	if player.position.distance_to(Vector3(3,0.06,-3)) > 0.25:
 		push_error("V1_TEST: route did not arrive: "+str(player.position))
 		get_tree().quit(1)
 		return
@@ -341,8 +377,15 @@ func _material(key: String, color: Color, kind: String = "", rough: float = 0.85
 	m.albedo_color = color if kind.is_empty() else Color.WHITE
 	m.roughness = rough
 	if not kind.is_empty():
-		m.albedo_texture = _texture(kind,color)
+		var sources := {"cobble":"road","stone":"wall","wood":"wood","slate":"roof","plaster":"plaster"}
+		var stem: String = sources.get(kind,"wall")
+		m.albedo_texture = load("res://art/textures/"+stem+"_albedo.jpg") as Texture2D
+		m.normal_enabled = true
+		m.normal_texture = load("res://art/textures/"+stem+"_normal.jpg") as Texture2D
+		m.normal_scale = 0.95
+		m.roughness_texture = load("res://art/textures/"+stem+"_roughness.jpg") as Texture2D
 		m.uv1_scale = Vector3(repeat,repeat,1)
+		m.albedo_color = color.lerp(Color.WHITE,0.65)
 	if emit > 0.0:
 		m.emission_enabled = true
 		m.emission = color
@@ -409,7 +452,8 @@ func _lamp(p: Vector3, is_post: bool = true) -> void:
 		_detail("iron",p+Vector3(0,0.15,0),Vector3(0.32,0.30,0.32))
 		_collider(p+Vector3(0,1.1,0),Vector3(0.24,2.2,0.24))
 	var at := p+Vector3(0,2.25,0)
-	_detail("amber",at,Vector3(0.24,0.40,0.24))
+	_import_prop("res://art/models/lantern/wooden_lantern_01.gltf",at-Vector3(0,0.17,0),0.42,0.0)
+	_detail("amber",at,Vector3(0.12,0.23,0.12))
 	_detail("iron",at+Vector3(0,0.24,0),Vector3(0.35,0.09,0.35))
 	_detail("iron",at-Vector3(0,0.24,0),Vector3(0.31,0.09,0.31))
 	for x in [-1,1]:
@@ -469,6 +513,21 @@ func _house(center: Vector3, w: float, d: float, h: float, yaw: float, roof: Str
 	_part("rooftrim",center,rot,Vector3(0,h+rise+0.16,0),Vector3(0.24,0.19,d+0.83))
 	_part("stone",center,rot,Vector3(half*0.60,h+rise*0.72,-d*0.22),Vector3(0.62,1.65,0.67))
 	_part("rooftrim",center,rot,Vector3(half*0.60,h+rise*0.72+0.86,-d*0.22),Vector3(0.79,0.13,0.83))
+	# Deep portal surround, wedge-cut voussoirs and individually modeled timber brackets.
+	_arch_portal(center,rot,front)
+	for side in [-1,1]:
+		_part("stone",center,rot,Vector3(side*(half-0.12),0.66,front+0.16),Vector3(0.38,1.32,0.42))
+		for course in range(5):
+			_part("stone",center,rot,Vector3(side*(half-0.14),0.18+course*0.28,front+0.26),Vector3(0.50 if course%2==0 else 0.35,0.23,0.33))
+		_part("wood",center,rot,Vector3(side*(half-0.20),h*0.56,front+0.17),Vector3(0.19,0.83,0.26),float(side)*0.48)
+		_part("wood",center,rot,Vector3(side*half*0.60,h*0.49,front+0.20),Vector3(1.05,0.14,0.38))
+		for bracket in [-1,1]:
+			_part("wood",center,rot,Vector3(side*half*0.60+bracket*0.36,h*0.42,front+0.16),Vector3(0.13,0.46,0.22),bracket*0.28)
+	# Staggered small roof tiles along eaves, broken silhouette and weathered chimney collar.
+	for n in range(12):
+		for side in [-1,1]:
+			_part(roof,center,rot,Vector3(side*(half+0.10),h+0.02,-d/2+float(n)*d/11.0),Vector3(0.44,0.12,0.28),-float(side)*angle)
+	_part("stone",center,rot,Vector3(half*0.60,h+rise*0.72+0.45,-d*0.22),Vector3(0.73,0.12,0.77))
 	var sign := Label3D.new()
 	add_child(sign)
 	sign.position = center+rot*Vector3(0,2.29,front+0.25)
@@ -480,18 +539,13 @@ func _house(center: Vector3, w: float, d: float, h: float, yaw: float, roof: Str
 	sign.outline_size = 5
 	_part("wood",center,rot,Vector3(0,2.29,front+0.16),Vector3(1.90,0.42,0.12))
 
-func _crate(p: Vector3, size: float = 0.70) -> void:
-	_detail("wood",p+Vector3(0,size/2,0),Vector3(size,size,size))
-	for side in [-1,1]:
-		_detail("door",p+Vector3(side*size*0.42,size/2,size*0.51),Vector3(0.09,size,0.06))
-	_detail("door",p+Vector3(0,size*0.5,size*0.52),Vector3(0.10,size*1.12,0.07),Basis(Vector3(0,0,1),0.76))
+func _crate(p: Vector3, size: float = 0.78) -> void:
+	_import_prop("res://art/models/crate/wooden_crate_01.gltf",p,size,rng.randf_range(-0.32,0.32))
 	_collider(p+Vector3(0,size/2,0),Vector3(size,size,size))
 
 func _barrel(p: Vector3) -> void:
-	_round("wood",p+Vector3(0,0.43,0),Vector3(0.72,0.86,0.72))
-	_round("iron",p+Vector3(0,0.2,0),Vector3(0.75,0.085,0.75))
-	_round("iron",p+Vector3(0,0.65,0),Vector3(0.75,0.085,0.75))
-	_collider(p+Vector3(0,0.43,0),Vector3(0.75,0.86,0.75))
+	_import_prop("res://art/models/barrel/wine_barrel_01.gltf",p,0.88,rng.randf_range(-0.4,0.4))
+	_collider(p+Vector3(0,0.44,0),Vector3(0.72,0.88,0.72))
 
 func _tree(p: Vector3, red: bool) -> void:
 	_detail("wood",p+Vector3(0,1.2,0),Vector3(0.28,2.4,0.30))
@@ -538,65 +592,271 @@ func _build_morveth() -> void:
 	_material("ember",Color("#ff6d22"),"",0.4,1.0,2.1)
 	var floor_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(28,28)
+	plane.size = Vector2(78,78)
 	floor_mesh.mesh = plane
-	floor_mesh.material_override = mats["cobble"]
+	var floor_mat := (mats["cobble"] as StandardMaterial3D).duplicate() as StandardMaterial3D
+	floor_mat.uv1_scale = Vector3(25,25,1)
+	floor_mat.roughness = 0.45
+	floor_mesh.material_override = floor_mat
 	add_child(floor_mesh)
 	_collider(Vector3(0,-0.25,0),Vector3(28,0.5,28),false)
+	# Invisible exploration boundaries; visible backdrop architecture continues past them.
 	for side in [-1,1]:
-		_detail("stone",Vector3(side*13.8,0.8,0),Vector3(0.55,1.6,28))
-		_collider(Vector3(side*13.8,0.8,0),Vector3(0.55,1.6,28),false)
-		_detail("stone",Vector3(0,0.8,side*13.8),Vector3(28,1.6,0.55))
-		_collider(Vector3(0,0.8,side*13.8),Vector3(28,1.6,0.55),false)
-		for i in range(-12,13,3):
-			_detail("stone",Vector3(side*13.8,1.74,i),Vector3(0.85,0.38,0.72))
-			_detail("stone",Vector3(i,1.74,side*13.8),Vector3(0.72,0.38,0.85))
-	_house(Vector3(0,0,-10),6,5,3.5,0,"redroof","HOSPEDARIA")
-	_house(Vector3(-9,0,-9),5.0,5.1,3.8,0,"slate","CASA DO VIGIA")
-	_house(Vector3(9,0,-9),5.3,4.8,3.35,0,"slate","OFÍCIO")
-	_house(Vector3(-10,0,0),5.6,4.5,3.0,PI/2,"slate","FORJA")
-	_house(Vector3(10,0,-0.5),5.0,4.3,2.9,-PI/2,"redroof","ARMAZÉM")
-	_stall(Vector3(8.9,0,5.3),-PI/2,"clothtrim")
-	_stall(Vector3(-9.2,0,6.9),PI/2,"clothtrim")
-	# Forge hearth, anvil, and a pair of crates in a protected side apron.
-	_detail("stone",Vector3(-7.2,0.42,-1.8),Vector3(1.1,0.84,1.2))
-	_detail("iron",Vector3(-7.2,0.9,-1.8),Vector3(0.95,0.14,0.85))
-	for i in range(5):
-		_detail("ember",Vector3(-7.55+i*0.17,1.03,-1.8),Vector3(0.13,0.19+rng.randf()*0.22,0.19))
-	_collider(Vector3(-7.2,0.5,-1.8),Vector3(1.15,1.0,1.25))
-	_detail("wood",Vector3(-7.1,0.32,0.1),Vector3(0.55,0.64,0.55))
-	_detail("iron",Vector3(-7.1,0.73,0.1),Vector3(0.96,0.26,0.42))
-	_collider(Vector3(-7.1,0.45,0.1),Vector3(0.9,0.9,0.6))
-	_lamp(Vector3(-6.95,0,-3.2))
-	_lamp(Vector3(3.9,0,-6.2))
-	_lamp(Vector3(7.4,0,2.1))
-	_lamp(Vector3(-6.0,0,5.3))
-	_lamp(Vector3(0.8,0,8.6))
-	_lamp(Vector3(-5.2,0,-7.4))
-	for p in [Vector3(-5.8,0,-4.4),Vector3(4.6,0,-8.6),Vector3(7.6,0,4.4),Vector3(-8.4,0,3.5)]:
+		_collider(Vector3(side*13.8,1,0),Vector3(0.5,2,28),false)
+		_collider(Vector3(0,1,side*13.8),Vector3(28,2,0.5),false)
+	_house(Vector3(0,0,-10),6,5,4.1,0,"redroof","HOSPEDARIA")
+	_house(Vector3(-7.8,0,-8.4),5.0,5.8,3.8,0,"slate","CASA DO VIGIA")
+	_house(Vector3(-8.2,0,-0.7),5.6,4.2,3.2,PI/2,"slate","FORJA")
+	_house(Vector3(8.8,0,-9.4),5.2,5.0,4.4,0,"redroof","ARMAZÉM")
+	_house(Vector3(-12,0,6.8),4.8,3.4,2.75,PI/2,"slate","OFÍCIO")
+	_stall(Vector3(6.2,0,-1.6),-PI/2,"clothtrim")
+	# Roadside masonry, forge hearth, and visible depth in the alleys.
+	for i in range(11):
+		var x := -13.0+float(i)*2.6
+		_detail("stone",Vector3(x,1.3,-14.7),Vector3(2.6,2.6,1.25))
+		if i%2 == 0:
+			_detail("stone",Vector3(x,3.0,-14.7),Vector3(1.1,0.65,1.45))
+	for i in range(7):
+		_detail("stone",Vector3(-15,1.2,-9.5+i*3.4),Vector3(1.2,2.4,3.4))
+	_detail("stone",Vector3(-5.3,0.44,-2.0),Vector3(1.25,0.88,1.45))
+	_detail("iron",Vector3(-5.3,0.93,-2.0),Vector3(1.12,0.15,1.28))
+	for i in range(15):
+		_detail("ember",Vector3(-5.73+rng.randf()*0.85,1.0+rng.randf()*0.12,-2.4+rng.randf()*0.80),Vector3(0.11,0.10,0.10))
+	_collider(Vector3(-5.3,0.6,-2.0),Vector3(1.3,1.2,1.5))
+	_detail("wood",Vector3(-5.0,0.31,-0.15),Vector3(0.58,0.62,0.6))
+	_detail("iron",Vector3(-5.0,0.69,-0.15),Vector3(1.0,0.18,0.42))
+	_collider(Vector3(-5.0,0.45,-0.15),Vector3(1.0,0.9,0.6))
+	_lamp(Vector3(-4.5,0,-3.4))
+	_lamp(Vector3(3.5,0,-6.3))
+	_lamp(Vector3(4.8,0,0.65))
+	_lamp(Vector3(-4.1,0,4.4))
+	_lamp(Vector3(-5.0,0,-7.4))
+	for p in [Vector3(-5.9,0,-4.8),Vector3(4.4,0,-8.4),Vector3(5.5,0,2.1),Vector3(-6.5,0,3.5)]:
 		_barrel(p)
-	for p in [Vector3(-7.7,0,2.6),Vector3(7.5,0,-4.1),Vector3(9.5,0,7.0),Vector3(-10,0,8.1)]:
+	for p in [Vector3(-6.0,0,1.35),Vector3(6.8,0,-3.2),Vector3(7.0,0,3.4),Vector3(-8.8,0,5.1)]:
 		_crate(p)
-	_tree(Vector3(-11.8,0,10.0),true)
-	_tree(Vector3(11.8,0,10.6),true)
-	_tree(Vector3(-12.1,0,-4.4),false)
-	_tree(Vector3(12.1,0,-5.0),false)
-	# Flat irregular wet patches; real-time specular from the lamps, no SSR.
-	for i in range(21):
-		var px := rng.randf_range(-6.0,6.0)
-		var pz := rng.randf_range(-5.6,10.5)
-		_round("puddle",Vector3(px,0.012,pz),Vector3(rng.randf_range(0.40,1.4),0.012,rng.randf_range(0.32,1.1)))
-	for side in [-1,1]:
-		for i in range(55):
-			var p := Vector3(side*rng.randf_range(11.6,13.3),0.08,rng.randf_range(-13.0,13.0))
-			_detail("grass",p,Vector3(0.10,rng.randf_range(0.12,0.35),0.09),Basis(Vector3(0,0,1),rng.randf_range(-0.4,0.4)))
+	for p in [Vector3(-6.2,0,-5.8),Vector3(-5.4,0,-6.0),Vector3(4.8,0,-7.3),Vector3(5.5,0,1.4)]:
+		_import_prop("res://art/models/pot/planter_pot_clay.gltf",p,0.65,0.4)
+		_shrub(p+Vector3(0,0.32,0))
+	for i in range(36):
+		var x := rng.randf_range(-5.5,6.0)
+		var z := rng.randf_range(-5.7,9.0)
+		_round("puddle",Vector3(x,0.012,z),Vector3(rng.randf_range(0.23,0.9),0.012,rng.randf_range(0.23,0.9)))
+	# Organic road edge: small clumps, irregular fallen leaves.
+	for i in range(85):
+		var x := rng.randf_range(8.0,13.1)*(-1.0 if i%2==0 else 1.0)
+		var z := rng.randf_range(-10.0,12.0)
+		_detail("grass",Vector3(x,0.08,z),Vector3(0.06,rng.randf_range(0.09,0.22),0.06),Basis(Vector3(0,0,1),rng.randf_range(-0.6,0.6)))
 	_flush_details()
 
-func _capture() -> void:
-	await get_tree().process_frame
+func _build_warrior() -> void:
+	sprite_manifest = JSON.parse_string(FileAccess.get_file_as_string(WARRIOR_PATH+"manifest.json"))
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	for action in sprite_manifest["actions"]:
+		var spec: Dictionary = sprite_manifest["actions"][action]
+		var atlas := load(WARRIOR_PATH+str(spec["atlas"])) as Texture2D
+		for i in range(DIRS.size()):
+			var clip := StringName(str(action)+"_"+DIRS[i])
+			var info: Dictionary = spec["direction_frames"][DIRS[i]]
+			frames.add_animation(clip)
+			frames.set_animation_speed(clip, 10.0)
+			frames.set_animation_loop(clip, bool(spec["loop"]))
+			for j in range(int(info["count"])):
+				var frame_texture := AtlasTexture.new()
+				frame_texture.atlas = atlas
+				frame_texture.region = Rect2(i*192,j*192,192,192)
+				frame_texture.filter_clip = true
+				frames.add_frame(clip, frame_texture, float(info["durations_ms"][j])/100.0)
+	warrior = AnimatedSprite3D.new()
+	warrior.name = "WarriorV24"
+	warrior.sprite_frames = frames
+	warrior.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	warrior.pixel_size = 0.0115
+	warrior.offset = Vector2(0,75)
+	warrior.position.y = 0.025
+	warrior.shaded = false
+	warrior.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	warrior.alpha_scissor_threshold = 0.2
+	warrior.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	warrior.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	player.add_child(warrior)
+	warrior.animation_finished.connect(_animation_finished)
+	_set_animation("idle")
+	# Ground-level contact shadow, independent of billboarding.
+	var shadow := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(0.95,0.67)
+	shadow.mesh = plane
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color(0.03,0.02,0.02,0.60),Color(0.03,0.02,0.02,0.0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = gradient
+	tex.width = 64
+	tex.height = 64
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5,0.5)
+	tex.fill_to = Vector2(1,0.5)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = tex
+	shadow.material_override = mat
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	player.add_child(shadow)
+	shadow.position.y = -0.025
+
+func _direction_name(direction: Vector3) -> String:
+	var right := camera.global_transform.basis.x
+	var forward := -camera.global_transform.basis.z
+	right.y = 0.0
+	forward.y = 0.0
+	var x := direction.dot(right.normalized())
+	var y := -direction.dot(forward.normalized())
+	return DIRS[posmod(roundi(atan2(-x,y)/(PI/4.0)),8)]
+
+func _set_animation(action: String) -> void:
+	var clip := StringName(action+"_"+facing)
+	if warrior.animation == clip and warrior.is_playing():
+		return
+	var old_phase := 0.0
+	if visual_action == action and warrior.sprite_frames.has_animation(warrior.animation):
+		old_phase = (float(warrior.frame)+warrior.frame_progress)/float(warrior.sprite_frames.get_frame_count(warrior.animation))
+	var preserve_phase := visual_action == action and action in ["idle","walk","run"]
+	visual_action = action
+	warrior.play(clip)
+	if preserve_phase:
+		var count := warrior.sprite_frames.get_frame_count(clip)
+		var phase := old_phase*count
+		warrior.set_frame_and_progress(clampi(floori(phase),0,count-1),fposmod(phase,1.0))
+
+func _trigger_action(action: String) -> void:
+	if not locked_action.is_empty():
+		return
+	locked_action = action
+	_set_animation(action)
+
+func _animation_finished() -> void:
+	if locked_action == "death":
+		return
+	locked_action = ""
+	_set_animation("idle")
+
+func _save_capture(file_name: String) -> bool:
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	var image := get_viewport().get_texture().get_image()
-	var error := image.save_png("res://morveth-v2.png")
-	print("MORVETH_CAPTURE: ",error)
-	get_tree().quit(0 if error == OK else 1)
+	return get_viewport().get_texture().get_image().save_png("res://captures/"+file_name) == OK
+
+func _capture() -> void:
+	set_physics_process(false)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://captures"))
+	hud.get_parent().hide()
+	warrior.pause()
+	warrior.set_frame_and_progress(0,0.0)
+	var ok := await _save_capture("wide.png")
+	camera.size = 7.0
+	ok = (await _save_capture("detail.png")) and ok
+	var start := player.position
+	var direction := (camera.global_transform.basis.x*-1.0+camera.global_transform.basis.z).normalized()
+	direction.y = 0.0
+	direction = direction.normalized()
+	for action in ["idle","walk","run","attack","hit","death"]:
+		player.position = start
+		camera.position = player.position+CAMERA_OFFSET
+		_set_animation(action)
+		warrior.pause()
+		var count := warrior.sprite_frames.get_frame_count(warrior.animation)
+		for frame in range(count):
+			if action in ["walk","run"]:
+				player.position = start+direction*float(frame)*0.20
+				camera.position = player.position+CAMERA_OFFSET
+			warrior.set_frame_and_progress(frame,0)
+			ok = (await _save_capture("%s_%02d.png" % [action,frame])) and ok
+	print("V25_CAPTURE: ",ok)
+	get_tree().quit(0 if ok else 1)
+
+func _mesh_bounds(node: Node3D, root: Node3D) -> AABB:
+	var bounds := AABB()
+	var has_bounds := false
+	if node is MeshInstance3D and node.mesh != null:
+		bounds = (root.global_transform.affine_inverse()*node.global_transform)*node.get_aabb()
+		has_bounds = true
+	for child in node.get_children():
+		if child is Node3D:
+			var other := _mesh_bounds(child,root)
+			if other.size.length_squared() > 0.000001:
+				bounds = bounds.merge(other) if has_bounds else other
+				has_bounds = true
+	return bounds
+
+func _import_prop(path: String, p: Vector3, height: float, yaw: float) -> void:
+	var res := load(path) as PackedScene
+	if res == null:
+		push_error("Missing art asset "+path)
+		return
+	var holder := Node3D.new()
+	add_child(holder)
+	var model := res.instantiate() as Node3D
+	holder.add_child(model)
+	var box := _mesh_bounds(model,holder)
+	if box.size.y > 0.001:
+		var factor := height/box.size.y
+		model.scale *= factor
+		model.position -= Vector3(box.get_center().x,box.position.y,box.get_center().z)*factor
+	holder.position = p
+	holder.rotation.y = yaw
+
+func _shrub(p: Vector3) -> void:
+	for j in range(7):
+		var angle := float(j)*TAU/7.0
+		var pos := p+Vector3(cos(angle)*0.21,0.15+rng.randf()*0.21,sin(angle)*0.21)
+		_round("leaf",pos,Vector3(0.30,0.26,0.25),true)
+
+# Original extruded wedge mesh for the masonry arch. All surfaces have UV and normals.
+func _arch_portal(center: Vector3, rot: Basis, front: float) -> void:
+	var inner := 0.54
+	var outer := 0.78
+	var spring := 1.49
+	var mat := (mats["stone"] as StandardMaterial3D).duplicate() as StandardMaterial3D
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.uv1_scale = Vector3(1.0,1.0,1.0)
+	for side in [-1,1]:
+		for level in range(5):
+			_part("stone",center,rot,Vector3(side*0.66,0.15+level*0.30,front+0.25),Vector3(0.28,0.275,0.34))
+	for i in range(11):
+		var a := float(i)*PI/11.0+0.018
+		var b := float(i+1)*PI/11.0-0.018
+		var polygon := [
+			Vector2(cos(a)*inner,spring+sin(a)*inner),
+			Vector2(cos(a)*outer,spring+sin(a)*outer),
+			Vector2(cos(b)*outer,spring+sin(b)*outer),
+			Vector2(cos(b)*inner,spring+sin(b)*inner)]
+		var mesh := _extrude_quad(polygon,0.31)
+		var item := MeshInstance3D.new()
+		item.mesh = mesh
+		item.material_override = mat
+		add_child(item)
+		item.position = center+rot*Vector3(0,0,front+0.27)
+		item.basis = rot
+	# Wooden head fills arch interior; layered trapezoid strips do not protrude through masonry.
+	for i in range(9):
+		var x := -0.46+float(i)*0.115
+		var height := sqrt(maxf(0.0,0.50*0.50-x*x))
+		_part("door",center,rot,Vector3(x,spring+height/2.0,front+0.19),Vector3(0.112,height,0.09))
+
+func _extrude_quad(points: Array, depth: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vertices: Array[Vector3] = []
+	for side in [-1,1]:
+		for point in points:
+			vertices.append(Vector3(point.x,point.y,side*depth/2))
+	var faces := [[0,1,2,3],[7,6,5,4],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]
+	for f in faces:
+		for k in [0,1,2,0,2,3]:
+			var uv := Vector2(0,0) if k==0 else (Vector2(1,0) if k==1 else (Vector2(1,1) if k==2 else Vector2(0,1)))
+			st.set_uv(uv)
+			st.add_vertex(vertices[f[k]])
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()

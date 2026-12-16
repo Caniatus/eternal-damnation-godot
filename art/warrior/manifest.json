@@ -1,0 +1,511 @@
+{
+  "project": "Eternal Damnation V2.4",
+  "status": "art and technical preview, not production approved",
+  "source": "new original AI-generated raster sprites based on approved V2.3 artwork; not actual model renders",
+  "cell_px": [
+    192,
+    192
+  ],
+  "anchor_px": [
+    96,
+    171
+  ],
+  "dirs": [
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE",
+    "E",
+    "SE"
+  ],
+  "actions": {
+    "idle": {
+      "atlas": "V2.4-idle-atlas.png",
+      "loop": true,
+      "direction_frames": {
+        "S": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ]
+        },
+        "SW": {
+          "count": 8,
+          "durations_ms": [
+            160,
+            160,
+            160,
+            160,
+            160,
+            160,
+            160,
+            160
+          ]
+        },
+        "W": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ]
+        },
+        "NW": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ]
+        },
+        "N": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ]
+        },
+        "NE": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ]
+        },
+        "E": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ]
+        },
+        "SE": {
+          "count": 4,
+          "durations_ms": [
+            250,
+            250,
+            250,
+            250
+          ]
+        }
+      }
+    },
+    "walk": {
+      "atlas": "V2.4-walk-atlas.png",
+      "loop": true,
+      "direction_frames": {
+        "S": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            180,
+            180,
+            180
+          ]
+        },
+        "SW": {
+          "count": 8,
+          "durations_ms": [
+            105,
+            105,
+            105,
+            105,
+            105,
+            105,
+            105,
+            105
+          ]
+        },
+        "W": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            180,
+            180,
+            180
+          ]
+        },
+        "NW": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            180,
+            180,
+            180
+          ]
+        },
+        "N": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            180,
+            180,
+            180
+          ]
+        },
+        "NE": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            180,
+            180,
+            180
+          ]
+        },
+        "E": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            180,
+            180,
+            180
+          ]
+        },
+        "SE": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            180,
+            180,
+            180
+          ]
+        }
+      }
+    },
+    "run": {
+      "atlas": "V2.4-run-atlas.png",
+      "loop": true,
+      "direction_frames": {
+        "S": {
+          "count": 4,
+          "durations_ms": [
+            115,
+            115,
+            115,
+            115
+          ]
+        },
+        "SW": {
+          "count": 4,
+          "durations_ms": [
+            115,
+            115,
+            115,
+            115
+          ]
+        },
+        "W": {
+          "count": 4,
+          "durations_ms": [
+            115,
+            115,
+            115,
+            115
+          ]
+        },
+        "NW": {
+          "count": 4,
+          "durations_ms": [
+            115,
+            115,
+            115,
+            115
+          ]
+        },
+        "N": {
+          "count": 4,
+          "durations_ms": [
+            115,
+            115,
+            115,
+            115
+          ]
+        },
+        "NE": {
+          "count": 4,
+          "durations_ms": [
+            115,
+            115,
+            115,
+            115
+          ]
+        },
+        "E": {
+          "count": 4,
+          "durations_ms": [
+            115,
+            115,
+            115,
+            115
+          ]
+        },
+        "SE": {
+          "count": 4,
+          "durations_ms": [
+            115,
+            115,
+            115,
+            115
+          ]
+        }
+      }
+    },
+    "attack": {
+      "atlas": "V2.4-attack-atlas.png",
+      "loop": false,
+      "direction_frames": {
+        "S": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            150,
+            100,
+            250
+          ]
+        },
+        "SW": {
+          "count": 8,
+          "durations_ms": [
+            150,
+            110,
+            140,
+            75,
+            65,
+            105,
+            135,
+            230
+          ]
+        },
+        "W": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            150,
+            100,
+            250
+          ]
+        },
+        "NW": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            150,
+            100,
+            250
+          ]
+        },
+        "N": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            150,
+            100,
+            250
+          ]
+        },
+        "NE": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            150,
+            100,
+            250
+          ]
+        },
+        "E": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            150,
+            100,
+            250
+          ]
+        },
+        "SE": {
+          "count": 4,
+          "durations_ms": [
+            180,
+            150,
+            100,
+            250
+          ]
+        }
+      }
+    },
+    "hit": {
+      "atlas": "V2.4-hit-atlas.png",
+      "loop": false,
+      "direction_frames": {
+        "S": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ]
+        },
+        "SW": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ]
+        },
+        "W": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ]
+        },
+        "NW": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ]
+        },
+        "N": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ]
+        },
+        "NE": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ]
+        },
+        "E": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ]
+        },
+        "SE": {
+          "count": 4,
+          "durations_ms": [
+            100,
+            100,
+            110,
+            200
+          ]
+        }
+      }
+    },
+    "death": {
+      "atlas": "V2.4-death-atlas.png",
+      "loop": false,
+      "direction_frames": {
+        "S": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ]
+        },
+        "SW": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ]
+        },
+        "W": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ]
+        },
+        "NW": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ]
+        },
+        "N": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ]
+        },
+        "NE": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ]
+        },
+        "E": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ]
+        },
+        "SE": {
+          "count": 4,
+          "durations_ms": [
+            150,
+            180,
+            210,
+            1000
+          ]
+        }
+      }
+    }
+  },
+  "notes": [
+    "Four newly generated key poses per direction; preserved eight approved original SW frames for idle, walk, attack.",
+    "The four-pose cycles are provisional. Some AI-generated contours, body poses and sword angles may vary; require visual QA and in-game testing.",
+    "Non-loop damage and death; hold last frame after death.",
+    "All original V2.3 assets copied unchanged inside package; scenario and repository untouched."
+  ]
+}
