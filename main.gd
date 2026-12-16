@@ -1,15 +1,17 @@
 extends Node3D
-# V2.1: independent art preview. CC0 photographic PBR and imported meshes.
+# V2.5: approved V2.4 directional sprite atlas in unchanged V2.1 Morveth.
 const SPEED := 4.8
 const CELL := 0.5
 const LIMIT := 13.5
 const CAMERA_OFFSET := Vector3(12.0, 12.0, 12.0)
 var player: CharacterBody3D
-var avatar: Node3D
-var left_leg: MeshInstance3D
-var right_leg: MeshInstance3D
-var anim: AnimationPlayer
-var hero: Node3D
+const DIRS := ["S","SW","W","NW","N","NE","E","SE"]
+const WARRIOR_PATH := "res://art/warrior/"
+var warrior: AnimatedSprite3D
+var facing := "SW"
+var visual_action := "idle"
+var locked_action := ""
+var sprite_manifest: Dictionary
 var camera: Camera3D
 var marker: MeshInstance3D
 var hud: Label
@@ -58,17 +60,7 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = 0.8
 	player.add_child(shape)
-	avatar = Node3D.new()
-	player.add_child(avatar)
-	var hero_resource := load("res://art/character/rogue.glb") as PackedScene
-	hero = hero_resource.instantiate() as Node3D
-	avatar.add_child(hero)
-	hero.scale = Vector3.ONE * 0.82
-	hero.rotation.y = PI
-	anim = _find_animation(hero)
-	_hide_hero_weapons(hero)
-	if anim != null:
-		_play_anim("Idle")
+	_build_warrior()
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = zoom
@@ -172,8 +164,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_R:
 			_reset_player()
+		elif event.physical_keycode == KEY_SPACE:
+			_trigger_action("attack")
+		elif event.physical_keycode == KEY_H:
+			_trigger_action("hit")
+		elif event.physical_keycode == KEY_K:
+			_trigger_action("death")
 
 func _reset_player() -> void:
+	locked_action = ""
+	facing = "SW"
+	_set_animation("idle")
 	player.position = Vector3(0,0.06,2)
 	player.velocity = Vector3.ZERO
 	route.clear()
@@ -217,19 +218,25 @@ func _physics_process(delta: float) -> void:
 		marker.hide()
 	else:
 		direction = _route_direction(delta)
+	if locked_action == "death":
+		direction = Vector3.ZERO
+		route.clear()
+		marker.hide()
 	player.velocity = direction*SPEED
 	player.move_and_slide()
-	if direction.length_squared() > 0.001:
-		avatar.rotation.y = lerp_angle(avatar.rotation.y,atan2(-direction.x,-direction.z),minf(delta*12.0,1.0))
-		_play_anim("Walking_A")
-	else:
-		_play_anim("Idle")
+	var moving := direction.length_squared() > 0.001
+	if locked_action.is_empty():
+		if moving:
+			facing = _direction_name(direction)
+			_set_animation("run" if Input.is_physical_key_pressed(KEY_SHIFT) else "walk")
+		else:
+			_set_animation("idle")
 	camera.position = camera.position.lerp(player.position+CAMERA_OFFSET,1.0-exp(-delta*8.0))
 	camera.size = lerpf(camera.size,zoom,1.0-exp(-delta*10.0))
 	elapsed += delta
 	for i in range(torchlights.size()):
 		torchlights[i].light_energy = 1.35 + sin(elapsed*7.0+i*2.1)*0.17
-	hud.text = "ETERNAL DAMNATION  |  V2.1 · RUA DE MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nFPS: %d   |   Zoom: %.1f   |   %s" % [Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
+	hud.text = "ETERNAL DAMNATION  |  V2.5 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: corrida visual  •  Espaço: ataque  •  H: dano  •  K: morte\nFPS: %d   |   Zoom: %.1f   |   %s" % [Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
 
 func _make_hud() -> void:
 	var ui := CanvasLayer.new()
@@ -253,6 +260,32 @@ func _make_hud() -> void:
 func _self_test() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	var total := 0
+	for action in sprite_manifest["actions"]:
+		for dir in DIRS:
+			var name := StringName(str(action)+"_"+dir)
+			var count := int(sprite_manifest["actions"][action]["direction_frames"][dir]["count"])
+			if not warrior.sprite_frames.has_animation(name) or warrior.sprite_frames.get_frame_count(name) != count:
+				push_error("V25_TEST missing animation "+str(name))
+				get_tree().quit(1)
+				return
+			total += count
+	if warrior.sprite_frames.get_animation_names().size() != 48 or total != 204:
+		push_error("V25_TEST incorrect atlas totals: "+str(total))
+		get_tree().quit(1)
+		return
+	var right := camera.global_transform.basis.x
+	var forward := -camera.global_transform.basis.z
+	right.y = 0
+	forward.y = 0
+	for i in range(8):
+		var angle := float(i)*PI/4.0
+		var direction := -right.normalized()*sin(angle)-forward.normalized()*cos(angle)
+		if _direction_name(direction) != DIRS[i]:
+			push_error("V25_TEST wrong direction")
+			get_tree().quit(1)
+			return
+	print("V25_TEST PASS: 48 clips, 204 frames, 8 directions")
 	_set_target(Vector3(3,0,-3))
 	if route.size() < 3:
 		push_error("V1_TEST: no usable path")
@@ -616,37 +649,131 @@ func _build_morveth() -> void:
 		_detail("grass",Vector3(x,0.08,z),Vector3(0.06,rng.randf_range(0.09,0.22),0.06),Basis(Vector3(0,0,1),rng.randf_range(-0.6,0.6)))
 	_flush_details()
 
-func _capture() -> void:
-	await get_tree().process_frame
+func _build_warrior() -> void:
+	sprite_manifest = JSON.parse_string(FileAccess.get_file_as_string(WARRIOR_PATH+"manifest.json"))
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	for action in sprite_manifest["actions"]:
+		var spec: Dictionary = sprite_manifest["actions"][action]
+		var atlas := load(WARRIOR_PATH+str(spec["atlas"])) as Texture2D
+		for i in range(DIRS.size()):
+			var clip := StringName(str(action)+"_"+DIRS[i])
+			var info: Dictionary = spec["direction_frames"][DIRS[i]]
+			frames.add_animation(clip)
+			frames.set_animation_speed(clip, 10.0)
+			frames.set_animation_loop(clip, bool(spec["loop"]))
+			for j in range(int(info["count"])):
+				var frame_texture := AtlasTexture.new()
+				frame_texture.atlas = atlas
+				frame_texture.region = Rect2(i*192,j*192,192,192)
+				frame_texture.filter_clip = true
+				frames.add_frame(clip, frame_texture, float(info["durations_ms"][j])/100.0)
+	warrior = AnimatedSprite3D.new()
+	warrior.name = "WarriorV24"
+	warrior.sprite_frames = frames
+	warrior.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	warrior.pixel_size = 0.0115
+	warrior.offset = Vector2(0,-75)
+	warrior.position.y = 0.025
+	warrior.shaded = false
+	warrior.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	warrior.alpha_scissor_threshold = 0.2
+	warrior.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	warrior.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	player.add_child(warrior)
+	warrior.animation_finished.connect(_animation_finished)
+	_set_animation("idle")
+	# Ground-level contact shadow, independent of billboarding.
+	var shadow := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(0.95,0.67)
+	shadow.mesh = plane
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color(0.03,0.02,0.02,0.60),Color(0.03,0.02,0.02,0.0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = gradient
+	tex.width = 64
+	tex.height = 64
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5,0.5)
+	tex.fill_to = Vector2(1,0.5)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = tex
+	shadow.material_override = mat
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	player.add_child(shadow)
+	shadow.position.y = -0.025
+
+func _direction_name(direction: Vector3) -> String:
+	var right := camera.global_transform.basis.x
+	var forward := -camera.global_transform.basis.z
+	right.y = 0.0
+	forward.y = 0.0
+	var x := direction.dot(right.normalized())
+	var y := -direction.dot(forward.normalized())
+	return DIRS[posmod(roundi(atan2(-x,y)/(PI/4.0)),8)]
+
+func _set_animation(action: String) -> void:
+	var clip := StringName(action+"_"+facing)
+	if warrior.animation == clip and warrior.is_playing():
+		return
+	var old_phase := 0.0
+	if visual_action == action and warrior.sprite_frames.has_animation(warrior.animation):
+		old_phase = (float(warrior.frame)+warrior.frame_progress)/float(warrior.sprite_frames.get_frame_count(warrior.animation))
+	var preserve_phase := visual_action == action and action in ["idle","walk","run"]
+	visual_action = action
+	warrior.play(clip)
+	if preserve_phase:
+		var count := warrior.sprite_frames.get_frame_count(clip)
+		var phase := old_phase*count
+		warrior.set_frame_and_progress(clampi(floori(phase),0,count-1),fposmod(phase,1.0))
+
+func _trigger_action(action: String) -> void:
+	if not locked_action.is_empty():
+		return
+	locked_action = action
+	_set_animation(action)
+
+func _animation_finished() -> void:
+	if locked_action == "death":
+		return
+	locked_action = ""
+	_set_animation("idle")
+
+func _save_capture(file_name: String) -> bool:
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	var image := get_viewport().get_texture().get_image()
-	var error := image.save_png("res://morveth-v21.png")
-	print("MORVETH_CAPTURE: ",error)
-	get_tree().quit(0 if error == OK else 1)
+	return get_viewport().get_texture().get_image().save_png("res://captures/"+file_name) == OK
 
-
-func _find_animation(node: Node) -> AnimationPlayer:
-	if node is AnimationPlayer:
-		return node
-	for child in node.get_children():
-		var found := _find_animation(child)
-		if found != null:
-			return found
-	return null
-
-func _play_anim(name: String) -> void:
-	if anim == null or not anim.has_animation(name):
-		return
-	if anim.current_animation != name:
-		anim.get_animation(name).loop_mode = Animation.LOOP_LINEAR
-		anim.play(name,0.18)
-
-func _hide_hero_weapons(node: Node) -> void:
-	if node is MeshInstance3D and ("Crossbow" in node.name or "Knife" in node.name):
-		node.hide()
-	for child in node.get_children():
-		_hide_hero_weapons(child)
+func _capture() -> void:
+	set_physics_process(false)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://captures"))
+	hud.get_parent().hide()
+	warrior.pause()
+	warrior.set_frame_and_progress(0,0.0)
+	var ok := await _save_capture("wide.png")
+	camera.size = 7.0
+	ok = (await _save_capture("detail.png")) and ok
+	var start := player.position
+	var direction := (camera.global_transform.basis.x*-1.0+camera.global_transform.basis.z).normalized()
+	direction.y = 0.0
+	direction = direction.normalized()
+	for action in ["idle","walk","run","attack","hit","death"]:
+		player.position = start
+		camera.position = player.position+CAMERA_OFFSET
+		_set_animation(action)
+		warrior.pause()
+		var count := warrior.sprite_frames.get_frame_count(warrior.animation)
+		for frame in range(count):
+			if action in ["walk","run"]:
+				player.position = start+direction*float(frame)*0.20
+				camera.position = player.position+CAMERA_OFFSET
+			warrior.set_frame_and_progress(frame,0)
+			ok = (await _save_capture("%s_%02d.png" % [action,frame])) and ok
+	print("V25_CAPTURE: ",ok)
+	get_tree().quit(0 if ok else 1)
 
 func _mesh_bounds(node: Node3D, root: Node3D) -> AABB:
 	var bounds := AABB()

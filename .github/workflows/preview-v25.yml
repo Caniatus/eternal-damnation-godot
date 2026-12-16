@@ -1,0 +1,78 @@
+name: Morveth V2.5 independent preview
+on:
+  push:
+    branches: [v2.5-sprite-preview]
+permissions:
+  contents: read
+concurrency:
+  group: morveth-v25-preview
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify CC0 art
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq python3 curl ca-certificates unzip
+          python3 fetch_art.py
+      - name: Prepare Godot export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$target"
+          for filename in web_nothreads_debug.zip web_nothreads_release.zip; do
+            if [ ! -s "$target/$filename" ]; then
+              source="$(find /root /opt /usr/local /usr/share -type f -name "$filename" -print -quit 2>/dev/null || true)"
+              if [ -n "$source" ]; then
+                cp "$source" "$target/$filename"
+              fi
+            fi
+          done
+          if [ ! -s "$target/web_nothreads_debug.zip" ] || [ ! -s "$target/web_nothreads_release.zip" ]; then
+            tmp="$(mktemp -d)"
+            curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o "$tmp/templates.tpz"
+            unzip -jo "$tmp/templates.tpz" 'templates/web_nothreads_*.zip' -d "$target"
+            rm -rf "$tmp"
+          fi
+          test -s "$target/web_nothreads_debug.zip"
+          test -s "$target/web_nothreads_release.zip"
+      - name: Import and validate
+        run: godot --headless --editor --import --path . --quit
+      - name: Smoke test
+        run: godot --headless --path . --quit-after 10
+      - name: V1 physics and navigation tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 35s godot --headless --path . -- --self-test 2>&1 | tee /tmp/v1-test.log
+          grep -q "V1_TEST PASS" /tmp/v1-test.log
+          grep -q "V25_TEST PASS" /tmp/v1-test.log
+      - name: Export
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release Web build/index.html
+          test -s build/index.html
+          test -s build/index.wasm
+      - name: Render actual Godot screenshot (software OpenGL)
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglx-mesa0 libfontconfig1 libxcursor1 libxinerama1 libxrandr2 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxext6 libx11-6
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 240s xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --display-driver x11 --rendering-method gl_compatibility --resolution 1280x720 -- --capture
+          test -s captures/wide.png
+          test -s captures/detail.png
+          test -s captures/death_03.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morveth-v25-capture
+          path: captures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morveth-v25-web
+          path: build
