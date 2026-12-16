@@ -1,0 +1,230 @@
+[
+  {
+    "path": "art/textures/road_albedo.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_01/cobblestone_floor_01_diff_1k.jpg",
+    "md5": "ef7a4b9314ccd7f11ea07a06b81e515a",
+    "size": 459525
+  },
+  {
+    "path": "art/textures/road_normal.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_01/cobblestone_floor_01_nor_gl_1k.jpg",
+    "md5": "25994f0cbfefb6a4be0e0a349fa8c3ea",
+    "size": 785399
+  },
+  {
+    "path": "art/textures/road_roughness.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_01/cobblestone_floor_01_rough_1k.jpg",
+    "md5": "5aae412052050610a59763370841b2d4",
+    "size": 327745
+  },
+  {
+    "path": "art/textures/wall_albedo.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_stone_wall/old_stone_wall_diff_1k.jpg",
+    "md5": "6cc7415f446cd7a04d86461ddbac0a28",
+    "size": 880453
+  },
+  {
+    "path": "art/textures/wall_normal.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_stone_wall/old_stone_wall_nor_gl_1k.jpg",
+    "md5": "e4f02b4c5956e69719d2dafa002085e5",
+    "size": 1186893
+  },
+  {
+    "path": "art/textures/wall_roughness.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_stone_wall/old_stone_wall_rough_1k.jpg",
+    "md5": "f707aa4f2052cd6e8523937f85700d88",
+    "size": 233946
+  },
+  {
+    "path": "art/textures/wood_albedo.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_grey/wood_planks_grey_diff_1k.jpg",
+    "md5": "f2b4a70fed329c13850917c5f2d1498c",
+    "size": 228279
+  },
+  {
+    "path": "art/textures/wood_normal.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_grey/wood_planks_grey_nor_gl_1k.jpg",
+    "md5": "fe633ea606ac22b732d4204a7fa52b03",
+    "size": 157419
+  },
+  {
+    "path": "art/textures/wood_roughness.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_grey/wood_planks_grey_rough_1k.jpg",
+    "md5": "eb620bf4c075153d9272de00f1bf7633",
+    "size": 186804
+  },
+  {
+    "path": "art/textures/roof_albedo.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_slate_roof_tiles_01/red_slate_roof_tiles_01_diff_1k.jpg",
+    "md5": "1ada0f4a963bd0ee50ead2089494707c",
+    "size": 449249
+  },
+  {
+    "path": "art/textures/roof_normal.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_slate_roof_tiles_01/red_slate_roof_tiles_01_nor_gl_1k.jpg",
+    "md5": "668848d55220beb45448d48e37743f26",
+    "size": 642878
+  },
+  {
+    "path": "art/textures/roof_roughness.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_slate_roof_tiles_01/red_slate_roof_tiles_01_rough_1k.jpg",
+    "md5": "02194ed9224c308b792013cf6b7401fd",
+    "size": 220374
+  },
+  {
+    "path": "art/textures/plaster_albedo.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_mossy_plasterwall/worn_mossy_plasterwall_diff_1k.jpg",
+    "md5": "f396a70667b8b383a7ebc207a6344481",
+    "size": 964249
+  },
+  {
+    "path": "art/textures/plaster_normal.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_mossy_plasterwall/worn_mossy_plasterwall_nor_gl_1k.jpg",
+    "md5": "d9c20e0db2c6ef279e4afb3010d8d999",
+    "size": 870753
+  },
+  {
+    "path": "art/textures/plaster_roughness.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_mossy_plasterwall/worn_mossy_plasterwall_rough_1k.jpg",
+    "md5": "e4dc2a169c2cf3b11516623e101a3669",
+    "size": 635042
+  },
+  {
+    "path": "art/models/barrel/wine_barrel_01.gltf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wine_barrel_01/wine_barrel_01_1k.gltf",
+    "md5": "5397e6d959dd3ef20d1fc14436d0eb70",
+    "size": 6673
+  },
+  {
+    "path": "art/models/barrel/wine_barrel_01.bin",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wine_barrel_01/wine_barrel_01.bin",
+    "md5": "84f578460020912056a1e3fbe3ec1b97",
+    "size": 385912
+  },
+  {
+    "path": "art/models/barrel/textures/wine_barrel_01_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_barrel_01/wine_barrel_01_diff_1k.jpg",
+    "md5": "fdea9538acf01a04a61626919a84b3fb",
+    "size": 195980
+  },
+  {
+    "path": "art/models/barrel/textures/wine_barrel_01_arm_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_barrel_01/wine_barrel_01_arm_1k.jpg",
+    "md5": "2f0cc81ac07fdbe8c22927feac722927",
+    "size": 172531
+  },
+  {
+    "path": "art/models/barrel/textures/wine_barrel_01_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_barrel_01/wine_barrel_01_nor_gl_1k.jpg",
+    "md5": "6b3ce558fa74d3760fa0192dfc4564a3",
+    "size": 163587
+  },
+  {
+    "path": "art/models/crate/wooden_crate_01.gltf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_crate_01/wooden_crate_01_1k.gltf",
+    "md5": "33df4d2ae00186d4b64e878466c9e22e",
+    "size": 5612
+  },
+  {
+    "path": "art/models/crate/textures/wooden_crate_01_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_diff_1k.jpg",
+    "md5": "266e0462d06e77c5745f66e89820544f",
+    "size": 711292
+  },
+  {
+    "path": "art/models/crate/textures/wooden_crate_01_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_nor_gl_1k.jpg",
+    "md5": "e31626a1fcf6f7062c2ffd9fc982b942",
+    "size": 594076
+  },
+  {
+    "path": "art/models/crate/wooden_crate_01.bin",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_crate_01/wooden_crate_01.bin",
+    "md5": "8318f76b0c24b5538ce23051dbcb79a0",
+    "size": 189408
+  },
+  {
+    "path": "art/models/crate/textures/wooden_crate_01_arm_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_arm_1k.jpg",
+    "md5": "67c4aeb1154af98f95516b21ef62291c",
+    "size": 776699
+  },
+  {
+    "path": "art/models/lantern/wooden_lantern_01.gltf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_lantern_01/wooden_lantern_01_1k.gltf",
+    "md5": "e31edca6461023e076183cb74721b0b9",
+    "size": 9540
+  },
+  {
+    "path": "art/models/lantern/textures/wooden_lantern_01_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_nor_gl_1k.jpg",
+    "md5": "9db1fa975880b3cf6da5e6c30853e0cf",
+    "size": 747945
+  },
+  {
+    "path": "art/models/lantern/textures/wooden_lantern_01_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_diff_1k.jpg",
+    "md5": "8f9f537ab312b1ec85acb1f5aaf7ad17",
+    "size": 712250
+  },
+  {
+    "path": "art/models/lantern/textures/wooden_lantern_01_glass_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_glass_nor_gl_1k.jpg",
+    "md5": "38549e36957f90dc61587010c3a8ff3a",
+    "size": 216436
+  },
+  {
+    "path": "art/models/lantern/textures/wooden_lantern_01_glass_arm_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_glass_arm_1k.jpg",
+    "md5": "890c1dd6ad9c37521f9f0a0d9d08fba2",
+    "size": 561615
+  },
+  {
+    "path": "art/models/lantern/textures/wooden_lantern_01_arm_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_arm_1k.jpg",
+    "md5": "87b5bdc9f3d5853caef38a00589541ae",
+    "size": 842111
+  },
+  {
+    "path": "art/models/lantern/textures/wooden_lantern_01_glass_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_glass_diff_1k.jpg",
+    "md5": "c1e45d48f344f86726d02c81679af6a4",
+    "size": 410747
+  },
+  {
+    "path": "art/models/lantern/wooden_lantern_01.bin",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_lantern_01/wooden_lantern_01.bin",
+    "md5": "3784667126369ce5c21db3c7436409cb",
+    "size": 268136
+  },
+  {
+    "path": "art/models/pot/planter_pot_clay.gltf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/planter_pot_clay/planter_pot_clay_1k.gltf",
+    "md5": "1c78fcfd6144747c97e2b822a6229c0d",
+    "size": 2813
+  },
+  {
+    "path": "art/models/pot/textures/planter_pot_clay_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/planter_pot_clay/planter_pot_clay_diff_1k.jpg",
+    "md5": "6823eb18ca73c8cdcb3cbc04704c443b",
+    "size": 596319
+  },
+  {
+    "path": "art/models/pot/planter_pot_clay.bin",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/planter_pot_clay/planter_pot_clay.bin",
+    "md5": "93aa55f6378a47c3e2d03eb5b98da8b0",
+    "size": 78096
+  },
+  {
+    "path": "art/models/pot/textures/planter_pot_clay_arm_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/planter_pot_clay/planter_pot_clay_arm_1k.jpg",
+    "md5": "ec397ae29f1f52292cbc9482037c11c4",
+    "size": 613484
+  },
+  {
+    "path": "art/models/pot/textures/planter_pot_clay_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/planter_pot_clay/planter_pot_clay_nor_gl_1k.jpg",
+    "md5": "269b48d6a5038e97acf9d670b7381b3a",
+    "size": 506446
+  }
+]
