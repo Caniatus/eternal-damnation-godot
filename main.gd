@@ -673,7 +673,7 @@ func _build_warrior() -> void:
 	warrior.sprite_frames = frames
 	warrior.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	warrior.pixel_size = 0.0115
-	warrior.offset = Vector2(0,-75)
+	warrior.offset = Vector2(0,75)
 	warrior.position.y = 0.025
 	warrior.shaded = false
 	warrior.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
