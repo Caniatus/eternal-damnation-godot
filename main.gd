@@ -1,5 +1,5 @@
 extends Node3D
-# V2.1: independent art preview. CC0 photographic PBR and imported meshes.
+# V2.2: character-only preview; V2.1 scene retained verbatim.
 const SPEED := 4.8
 const CELL := 0.5
 const LIMIT := 13.5
@@ -60,13 +60,13 @@ func _ready() -> void:
 	player.add_child(shape)
 	avatar = Node3D.new()
 	player.add_child(avatar)
-	var hero_resource := load("res://art/character/rogue.glb") as PackedScene
+	var hero_resource := load("res://art/character/knight.glb") as PackedScene
 	hero = hero_resource.instantiate() as Node3D
 	avatar.add_child(hero)
-	hero.scale = Vector3.ONE * 0.82
+	hero.scale = Vector3.ONE
 	hero.rotation.y = PI
 	anim = _find_animation(hero)
-	_hide_hero_weapons(hero)
+	_weather_knight(hero)
 	if anim != null:
 		_play_anim("Idle")
 	camera = Camera3D.new()
@@ -221,7 +221,7 @@ func _physics_process(delta: float) -> void:
 	player.move_and_slide()
 	if direction.length_squared() > 0.001:
 		avatar.rotation.y = lerp_angle(avatar.rotation.y,atan2(-direction.x,-direction.z),minf(delta*12.0,1.0))
-		_play_anim("Walking_A")
+		_play_anim("Run" if player.get_real_velocity().length() > 3.6 else "Walk")
 	else:
 		_play_anim("Idle")
 	camera.position = camera.position.lerp(player.position+CAMERA_OFFSET,1.0-exp(-delta*8.0))
@@ -229,7 +229,7 @@ func _physics_process(delta: float) -> void:
 	elapsed += delta
 	for i in range(torchlights.size()):
 		torchlights[i].light_energy = 1.35 + sin(elapsed*7.0+i*2.1)*0.17
-	hud.text = "ETERNAL DAMNATION  |  V2.1 · RUA DE MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nFPS: %d   |   Zoom: %.1f   |   %s" % [Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
+	hud.text = "ETERNAL DAMNATION  |  V2.2 · RUA DE MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nFPS: %d   |   Zoom: %.1f   |   %s\nCavaleiro: vinish.dev · CC BY 4.0 (adaptado)" % [Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
 
 func _make_hud() -> void:
 	var ui := CanvasLayer.new()
@@ -251,6 +251,18 @@ func _make_hud() -> void:
 	panel.add_child(hud)
 
 func _self_test() -> void:
+	if anim == null or not anim.has_animation("Idle") or not anim.has_animation("Walk") or not anim.has_animation("Run"):
+		push_error("KNIGHT_TEST: missing animation clips")
+		get_tree().quit(1)
+		return
+	for clip in ["Idle","Walk","Run"]:
+		_play_anim(clip)
+		anim.advance(0.15)
+		if anim.current_animation != clip:
+			push_error("KNIGHT_TEST: clip not playing "+clip)
+			get_tree().quit(1)
+			return
+	print("KNIGHT_TEST PASS: Idle, Walk, Run")
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_set_target(Vector3(3,0,-3))
@@ -617,14 +629,30 @@ func _build_morveth() -> void:
 	_flush_details()
 
 func _capture() -> void:
+	# Disable input and camera easing only in the screenshot CLI mode.
+	set_physics_process(false)
+	hud.text = "ETERNAL DAMNATION | V2.2 · CAVALEIRO EXILADO\nPrévia de personagem · vinish.dev · CC BY 4.0 (adaptado)"
+	avatar.rotation.y = PI
+	_play_anim("Idle")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	var image := get_viewport().get_texture().get_image()
-	var error := image.save_png("res://morveth-v21.png")
-	print("MORVETH_CAPTURE: ",error)
+	var error := get_viewport().get_texture().get_image().save_png("res://morveth-v22.png")
+	if error != OK:
+		get_tree().quit(1)
+		return
+	# Dedicated close-up for approval, not a gameplay camera change.
+	camera.size = 2.65
+	camera.position = player.position + Vector3(2.8,2.2,5.0)
+	camera.look_at(player.position + Vector3(0,0.96,0))
+	_play_anim("Walk")
+	anim.seek(0.32,true)
+	anim.pause()
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	error = get_viewport().get_texture().get_image().save_png("res://knight-v22-detail.png")
+	print("KNIGHT_CAPTURE: ",error)
 	get_tree().quit(0 if error == OK else 1)
-
 
 func _find_animation(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -642,11 +670,25 @@ func _play_anim(name: String) -> void:
 		anim.get_animation(name).loop_mode = Animation.LOOP_LINEAR
 		anim.play(name,0.18)
 
-func _hide_hero_weapons(node: Node) -> void:
-	if node is MeshInstance3D and ("Crossbow" in node.name or "Knife" in node.name):
-		node.hide()
+func _weather_knight(node: Node) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		for i in range(node.mesh.get_surface_count()):
+			var old := node.mesh.surface_get_material(i) as StandardMaterial3D
+			if old != null and old.resource_name.to_lower() == "plate":
+				var mat := old.duplicate() as StandardMaterial3D
+				mat.metallic = 0.55
+				mat.roughness = 0.62
+				mat.albedo_color = Color("#777e83")
+				mat.uv1_triplanar = true
+				mat.uv1_scale = Vector3(1.7,1.7,1.7)
+				mat.normal_enabled = true
+				mat.normal_scale = 0.38
+				mat.normal_texture = load("res://art/character/steel_normal.jpg") as Texture2D
+				mat.roughness_texture = load("res://art/character/steel_roughness.jpg") as Texture2D
+				node.set_surface_override_material(i,mat)
+				print("KNIGHT: weathered steel material applied")
 	for child in node.get_children():
-		_hide_hero_weapons(child)
+		_weather_knight(child)
 
 func _mesh_bounds(node: Node3D, root: Node3D) -> AABB:
 	var bounds := AABB()
