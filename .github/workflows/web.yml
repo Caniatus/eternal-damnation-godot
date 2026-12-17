@@ -58,7 +58,9 @@ jobs:
           set -euo pipefail
           timeout 35s godot --headless --path . -- --self-test 2>&1 | tee /tmp/v1-test.log
           grep -q "V1_TEST PASS" /tmp/v1-test.log
-          grep -q "V25_TEST PASS" /tmp/v1-test.log
+          grep -q "V262_TEST PASS" /tmp/v1-test.log
+          grep -q "V26_COMBAT PASS" /tmp/v1-test.log
+          grep -q "V251_TEST PASS" /tmp/v1-test.log
       - name: Export
         run: |
           mkdir -p build
