@@ -1435,8 +1435,9 @@ func _init_rig_lab() -> void:
 	player.add_child(rig_lab)
 	rig_lab.position.y = -player.position.y
 	rig_lab_player = rig_lab.find_child("AnimationPlayer",true,false) as AnimationPlayer
+	rig_lab_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	rig_lab_player.play("Run_Grounded_270cms")
-	rig_lab_player.pause()
+	rig_lab_player.advance(0.0)
 	warrior.hide()
 
 func _update_rig_lab(actual: Vector3) -> void:
@@ -1446,3 +1447,4 @@ func _update_rig_lab(actual: Vector3) -> void:
 		rig_lab_seen[_direction_name(actual)] = true
 		rig_lab_phase = fposmod(rig_lab_phase + distance/2.7,0.8)
 		rig_lab_player.seek(rig_lab_phase,true)
+		rig_lab_player.advance(0.0)

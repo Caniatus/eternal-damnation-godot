@@ -11,8 +11,10 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var clip := animator.get_animation_list()[0]
+	animator.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	animator.play(clip)
-	animator.pause()
+	animator.advance(0.0)
+	await process_frame
 	var foot := skeleton.find_bone("foot.L")
 	if foot < 0:
 		push_error("Foot bone missing")
@@ -22,6 +24,8 @@ func _initialize() -> void:
 	var prev := Vector3.ZERO
 	for i in range(10):
 		animator.seek(float(i)/30.0,true)
+		animator.advance(0.0)
+		await process_frame
 		skeleton.force_update_all_bone_transforms()
 		var p := skeleton.get_bone_global_pose(foot).origin
 		if i > 0:
