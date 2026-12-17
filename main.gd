@@ -1,9 +1,9 @@
 extends Node3D
 # V2.6 experimental: original poses, motion inbetweens, and practice combat.
 const SPEED := 1.85
-const RUN_SPEED := 3.1
+const RUN_SPEED := 2.50
 const WALK_CYCLE_METERS := 1.16
-const RUN_CYCLE_METERS := 1.80
+const RUN_CYCLE_METERS := WALK_CYCLE_METERS
 const ACCEL := 11.0
 const DECEL := 16.0
 const PRACTICE_POS := Vector3(0,0,-2.40)
@@ -50,6 +50,9 @@ var ember_motion: Array[Vector3] = []
 
 var gait_phase := 0.0
 var occluders: Array[Dictionary] = []
+var prop_colliders: Array[StaticBody3D] = []
+var idle_stable := true
+var opaque_stable := true
 var shadow: MeshInstance3D
 var record_mode := false
 var record_time := 0.0
@@ -68,7 +71,7 @@ var elapsed := 0.0
 
 func _ready() -> void:
 	test_mode = "--self-test" in OS.get_cmdline_user_args()
-	record_mode = "--record-v262" in OS.get_cmdline_user_args()
+	record_mode = "--record-v263" in OS.get_cmdline_user_args()
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -122,9 +125,6 @@ func _ready() -> void:
 	_make_hud()
 	_build_practice_target()
 	_build_atmosphere()
-	if record_mode:
-		zoom = 6.5
-		camera.size = zoom
 	if "--capture" in OS.get_cmdline_user_args():
 		_capture.call_deferred()
 	if test_mode:
@@ -273,7 +273,7 @@ func _physics_process(delta: float) -> void:
 	if record_mode:
 		record_time += delta
 		direction = _record_direction()
-		running = record_time >= 1.1 and record_time < 10.7
+		running = record_time >= 2.0 and record_time < 12.4
 	var speed := RUN_SPEED if running else SPEED
 	var keyboard := direction.length_squared() > 0.0
 	if keyboard:
@@ -304,7 +304,6 @@ func _physics_process(delta: float) -> void:
 	_update_gait(actual, running)
 	camera.position = camera.position.lerp(player.position+CAMERA_OFFSET,1.0-exp(-delta*8.0))
 	camera.size = lerpf(camera.size,zoom,1.0-exp(-delta*10.0))
-	_update_occlusion()
 	_update_combat_fx(delta)
 	_update_hero_light(delta)
 	elapsed += delta
@@ -317,16 +316,20 @@ func _physics_process(delta: float) -> void:
 	hud_tick += delta
 	if hud_tick >= 0.20:
 		hud_tick = 0.0
-		hud.text = "ETERNAL DAMNATION  |  V2.6.2 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: correr  •  Espaço: ataque  •  T: treino  •  H / K: teste de dano / morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
+		hud.text = "ETERNAL DAMNATION  |  V2.6.3 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: passo rápido  •  Espaço: ataque  •  T: treino  •  H / K: teste de dano / morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
 	if record_mode and is_instance_valid(hud):
-		hud.text = "ETERNAL DAMNATION  |  V2.6.2 · TESTE REAL DE CORRIDA\n%s  |  %s  |  Quadro %02d/%02d" % [facing,visual_action,warrior.frame+1,warrior.sprite_frames.get_frame_count(warrior.animation)]
-	if record_mode and record_time >= 12.4:
-		var passed := true
+		hud.text = "ETERNAL DAMNATION  |  V2.6.3 · TESTE DE MOVIMENTO\n%s  |  %s  |  Quadro %02d/%02d" % [facing,visual_action,warrior.frame+1,warrior.sprite_frames.get_frame_count(warrior.animation)]
+	if record_mode:
+		if visual_action == "idle" and warrior.frame != 0:
+			idle_stable = false
+		opaque_stable = opaque_stable and _architecture_opaque()
+	if record_mode and record_time >= 25.0:
+		var passed := idle_stable and opaque_stable
 		for d in DIRS:
 			var seen: Dictionary = run_seen.get(d,{})
-			print("V262_RUN ",d," frames=",seen.size())
-			passed = passed and seen.size() == 12
-		print("V262_RECORD ", "PASS" if passed else "FAIL")
+			print("V263_RUN ",d," frames=",seen.size())
+			passed = passed and seen.size() == warrior.sprite_frames.get_frame_count(StringName("run_"+d))
+		print("V263_RECORD ", "PASS" if passed else "FAIL")
 		get_tree().quit(0 if passed else 1)
 
 func _facing_vector(d: String) -> Vector3:
@@ -361,18 +364,21 @@ func _update_gait(actual: Vector3, running: bool) -> void:
 		run_seen[facing][warrior.frame] = true
 
 func _record_direction() -> Vector3:
-	# Same real physics and controls. Opposite pairs keep the path in the square.
-	if record_time < 0.45:
+	# Record at the actual default camera zoom, not a separate demo scene.
+	if record_time < 2.0:
 		return Vector3.ZERO
-	if record_time < 1.1:
-		return _facing_vector("S")
-	if record_time < 10.7:
+	if record_time < 12.4:
 		var order := ["N","S","NE","SW","E","W","NW","SE"]
-		var index := clampi(floori((record_time-1.1)/1.2),0,7)
+		var index := clampi(floori((record_time-2.0)/1.3),0,7)
 		return _facing_vector(order[index])
-	if record_time < 11.45:
-		return _facing_vector("N")
-	return Vector3.ZERO
+	if record_time < 14.4:
+		return Vector3.ZERO
+	if record_time < 21.0:
+		# Move into the forge frontage with the same collision physics as keyboard input.
+		return (Vector3(-8.2,player.position.y,-0.7)-player.position).normalized()
+	if record_time < 23.0:
+		return Vector3.ZERO
+	return (Vector3(0,player.position.y,2)-player.position).normalized()
 
 func _make_hud() -> void:
 	var ui := CanvasLayer.new()
@@ -406,7 +412,7 @@ func _self_test() -> void:
 				get_tree().quit(1)
 				return
 			total += count
-	if warrior.sprite_frames.get_animation_names().size() != 48 or total != 304:
+	if warrior.sprite_frames.get_animation_names().size() != 48 or total != 252:
 		push_error("V25_TEST incorrect atlas totals: "+str(total))
 		get_tree().quit(1)
 		return
@@ -422,35 +428,36 @@ func _self_test() -> void:
 			get_tree().quit(1)
 			return
 	for d in DIRS:
-		if warrior.sprite_frames.get_frame_count(StringName("run_"+d)) != 12:
-			push_error("V262_TEST: invalid run count "+d)
+		var expected := int(sprite_manifest["actions"]["run"]["direction_frames"][d]["count"])
+		if warrior.sprite_frames.get_frame_count(StringName("idle_"+d)) != 1 or warrior.sprite_frames.get_frame_count(StringName("run_"+d)) != expected:
+			push_error("V263_TEST: invalid run count "+d)
 			get_tree().quit(1)
 			return
 		var regions: Dictionary = {}
-		for i in range(12):
+		for i in range(expected):
 			var tex := warrior.sprite_frames.get_frame_texture(StringName("run_"+d),i) as AtlasTexture
 			regions[tex.region] = true
-		if regions.size() != 12:
-			push_error("V262_TEST: duplicate run regions "+d)
+		if regions.size() != expected:
+			push_error("V263_TEST: duplicate run regions "+d)
 			get_tree().quit(1)
 			return
 	gait_phase = 0.0
 	_update_gait(_facing_vector("S")*RUN_CYCLE_METERS*0.26,true)
-	if visual_action != "run" or warrior.frame != 3:
-		push_error("V262_TEST: run cadence failed")
+	if visual_action != "run" or warrior.frame != floori(0.26*warrior.sprite_frames.get_frame_count(warrior.animation)):
+		push_error("V263_TEST: run cadence failed")
 		get_tree().quit(1)
 		return
 	_update_gait(_facing_vector("S")*WALK_CYCLE_METERS*0.24,false)
 	if visual_action != "walk" or absf(gait_phase-0.5)>0.001:
-		push_error("V262_TEST: walk-run phase transition failed")
+		push_error("V263_TEST: walk-run phase transition failed")
 		get_tree().quit(1)
 		return
 	_update_gait(Vector3.ZERO,false)
 	if visual_action != "idle":
-		push_error("V262_TEST: run-walk-idle transition failed")
+		push_error("V263_TEST: run-walk-idle transition failed")
 		get_tree().quit(1)
 		return
-	print("V262_TEST PASS: 48 clips, 304 frames, 8 directions")
+	print("V263_TEST PASS: 48 clips, 252 frames, 8 directions")
 	_set_target(Vector3(3,0,-3))
 	if route.size() < 3:
 		push_error("V1_TEST: no usable path")
@@ -499,18 +506,39 @@ func _self_test() -> void:
 		push_error("V251_TEST blocked movement animated")
 		get_tree().quit(1)
 		return
-	player.position = Vector3(4.1,0.06,-3.5)
-	_update_occlusion()
-	if not bool(occluders.back()["faded"]):
-		push_error("V251_TEST stall occlusion not detected")
+	# Stable idle: no advancing frames or foot anchor changes at rest.
+	var anchor_before := warrior.offset
+	await get_tree().create_timer(0.85).timeout
+	if warrior.frame != 0 or warrior.offset != anchor_before or warrior.is_playing():
+		push_error("V263_TEST unstable idle")
 		get_tree().quit(1)
 		return
-	player.position = Vector3(0,0.06,2)
-	_update_occlusion()
-	if bool(occluders.back()["faded"]):
-		push_error("V251_TEST stall visibility not restored")
+	for p in [Vector3(4.1,0.06,-3.5),Vector3(-5.9,0.06,-0.7),Vector3(0,0.06,2)]:
+		player.position = p
+		await get_tree().physics_frame
+		if not _architecture_opaque():
+			push_error("V263_TEST architecture material changed")
+			get_tree().quit(1)
+			return
+	# Check the actual physics collider at the position of every solid imported prop.
+	for body in prop_colliders:
+		var query := PhysicsPointQueryParameters3D.new()
+		query.position = body.global_position
+		query.collide_with_bodies = true
+		var hits := get_world_3d().direct_space_state.intersect_point(query,32)
+		var found := false
+		for hit in hits:
+			if hit["collider"] == body:
+				found = true
+		if not found:
+			push_error("V263_TEST missing actual prop collider")
+			get_tree().quit(1)
+			return
+	if prop_colliders.size() != 12:
+		push_error("V263_TEST wrong solid prop count")
 		get_tree().quit(1)
 		return
+	print("V263_SOLIDS PASS: opaque architecture, stable idle, 12 fitted prop colliders")
 	_set_practice(true)
 	player.position = Vector3(0,0.06,-1.0)
 	facing = _direction_name(PRACTICE_POS-player.position)
@@ -544,7 +572,7 @@ func _self_test() -> void:
 		return
 	_set_practice(false)
 	print("V26_COMBAT PASS: attack frame contact, single hit, out-of-range and facing rejection")
-	print("V251_TEST PASS: distance cadence, stationary idle, foreground occlusion and restoration")
+	print("V251_TEST PASS: distance cadence, stationary idle; architecture remains opaque")
 	print("V1_TEST PASS: Morveth pathfinding, navigation arrival, building collision, orthographic camera")
 	get_tree().quit(0)
 
@@ -640,17 +668,20 @@ func _flush_details() -> void:
 		add_child(instance)
 	batches.clear()
 
-func _collider(p: Vector3, size: Vector3, obstacle: bool = true) -> void:
+func _collider(p: Vector3, size: Vector3, obstacle: bool = true, yaw: float = 0.0) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	add_child(body)
 	body.position = p
+	body.rotation.y = yaw
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
 	cs.shape = shape
 	body.add_child(cs)
 	if obstacle:
-		blocks.append(Rect2(Vector2(p.x-size.x/2,p.z-size.z/2),Vector2(size.x,size.z)).grow(0.60))
+		var world_box := Transform3D(Basis(Vector3.UP,yaw),p)*AABB(-size*0.5,size)
+		blocks.append(Rect2(Vector2(world_box.position.x,world_box.position.z),Vector2(world_box.size.x,world_box.size.z)).grow(0.60))
+	return body
 
 func _part(key: String, center: Vector3, rot: Basis, p: Vector3, size: Vector3, roll: float = 0.0) -> void:
 	_detail(key,center+rot*p,size,rot*Basis(Vector3(0,0,1),roll))
@@ -709,6 +740,8 @@ func _house(center: Vector3, w: float, d: float, h: float, yaw: float, roof: Str
 	var half := w/2.0
 	var world_size := Vector3(w,h,d) if absf(yaw)<0.1 else Vector3(d,h,w)
 	_collider(center+Vector3(0,h/2,0),world_size)
+	# The visible front stone steps and supports extend past the main building volume.
+	_collider(center+rot*Vector3(0,0.70,front+0.22),Vector3(w+0.12,1.40,0.54),true,yaw)
 	_part("stone",center,rot,Vector3(0,0.5,0),Vector3(w,1.0,d))
 	_part("plaster",center,rot,Vector3(0,(h+1.0)/2.0,0),Vector3(w,h-1.0,d))
 	for level in [0.95,h*0.58,h-0.06]:
@@ -770,12 +803,10 @@ func _house(center: Vector3, w: float, d: float, h: float, yaw: float, roof: Str
 
 
 func _crate(p: Vector3, size: float = 0.78) -> void:
-	_import_prop("res://art/models/crate/wooden_crate_01.gltf",p,size,rng.randf_range(-0.32,0.32))
-	_collider(p+Vector3(0,size/2,0),Vector3(size,size,size))
+	_import_prop("res://art/models/crate/wooden_crate_01.gltf",p,size,rng.randf_range(-0.32,0.32),true)
 
 func _barrel(p: Vector3) -> void:
-	_import_prop("res://art/models/barrel/wine_barrel_01.gltf",p,0.88,rng.randf_range(-0.4,0.4))
-	_collider(p+Vector3(0,0.44,0),Vector3(0.72,0.88,0.72))
+	_import_prop("res://art/models/barrel/wine_barrel_01.gltf",p,0.88,rng.randf_range(-0.4,0.4),true)
 
 func _tree(p: Vector3, red: bool) -> void:
 	_detail("wood",p+Vector3(0,1.2,0),Vector3(0.28,2.4,0.30))
@@ -805,55 +836,26 @@ func _stall(center: Vector3, yaw: float, color: String) -> void:
 	_register_occluder(start_index,AABB(center+Vector3(-0.9,0,-1.45),Vector3(1.8,2.5,2.9)))
 
 func _register_occluder(first: int, bounds: AABB) -> void:
+	# Record original draw state for regression tests. Do not alter materials or shadows.
 	var parts: Array[Dictionary] = []
 	for i in range(first,get_child_count()):
 		var node := get_child(i)
-		if node is GeometryInstance3D and not node is Label3D:
-			var original: Material = node.material_override
-			var material: Material = original
-			if material == null and node is MultiMeshInstance3D:
-				material = node.multimesh.mesh.surface_get_material(0)
-			if material is StandardMaterial3D:
-				var faded := material.duplicate() as StandardMaterial3D
-				faded.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				faded.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-				faded.albedo_color.a = 0.12
-				parts.append({"node":node,"original":original,"fade":faded,"shadow":node.cast_shadow})
-		elif node is Label3D:
-			parts.append({"node":node})
-	occluders.append({"bounds":bounds,"parts":parts,"faded":false})
+		if node is Label3D:
+			parts.append({"node":node,"visible":node.visible})
+		elif node is GeometryInstance3D:
+			parts.append({"node":node,"original":node.material_override,"shadow":node.cast_shadow})
+	occluders.append({"bounds":bounds,"parts":parts})
 
-func _update_occlusion() -> void:
-	# Trace the projected billboard, not a world-vertical capsule.
-	# Hysteresis prevents popping at the threshold and alpha blend works in GL.
-	var screen_basis := camera.global_transform.basis
-	var look := screen_basis.z.normalized()
-	var up := screen_basis.y.normalized()
-	var right := screen_basis.x.normalized()
+func _architecture_opaque() -> bool:
 	for group in occluders:
-		var bounds: AABB = group["bounds"]
-		bounds = bounds.grow(0.30 if bool(group["faded"]) else 0.15)
-		var blocked := false
-		for height in [0.10,0.55,1.05,1.55]:
-			for width in [-0.20,0.0,0.20]:
-				var at := player.position+up*float(height)+right*float(width)
-				if bounds.intersects_segment(at,at+look*25.0) != null:
-					blocked = true
-					break
-			if blocked:
-				break
-		if blocked == bool(group["faded"]):
-			continue
-		group["faded"] = blocked
-		if record_mode:
-			print("V251_OCCLUSION ",record_time," faded=",blocked," position=",player.position)
 		for part in group["parts"]:
 			var node: Node3D = part["node"]
 			if node is Label3D:
-				node.visible = not blocked
-			else:
-				node.material_override = part["fade"] if blocked else part["original"]
-				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if blocked else part["shadow"]
+				if node.visible != part["visible"]:
+					return false
+			elif node.material_override != part["original"] or node.cast_shadow != part["shadow"]:
+				return false
+	return true
 
 func _wet_road_material(source: StandardMaterial3D) -> ShaderMaterial:
 	var shader := Shader.new()
@@ -951,7 +953,7 @@ func _build_morveth() -> void:
 	for p in [Vector3(-6.0,0,1.35),Vector3(6.8,0,-3.2),Vector3(7.0,0,3.4),Vector3(-8.8,0,5.1)]:
 		_crate(p)
 	for p in [Vector3(-6.2,0,-5.8),Vector3(-5.4,0,-6.0),Vector3(4.8,0,-7.3),Vector3(5.5,0,1.4)]:
-		_import_prop("res://art/models/pot/planter_pot_clay.gltf",p,0.65,0.4)
+		_import_prop("res://art/models/pot/planter_pot_clay.gltf",p,0.65,0.4,true)
 		_shrub(p+Vector3(0,0.32,0))
 	for i in range(36):
 		var x := rng.randf_range(-5.5,6.0)
@@ -967,7 +969,7 @@ func _build_morveth() -> void:
 	_flush_details()
 
 func _build_warrior() -> void:
-	sprite_manifest = JSON.parse_string(FileAccess.get_file_as_string(WARRIOR_PATH+"manifest-v262.json"))
+	sprite_manifest = JSON.parse_string(FileAccess.get_file_as_string(WARRIOR_PATH+"manifest-v263.json"))
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	for action in sprite_manifest["actions"]:
@@ -1042,12 +1044,15 @@ func _set_animation(action: String) -> void:
 	var clip := StringName(action+"_"+facing)
 	var locomotion := action in ["walk","run"]
 	if warrior.animation == clip and visual_action == action:
-		if locomotion or warrior.is_playing() or action == "death":
+		if locomotion or warrior.is_playing() or action in ["idle","death"]:
 			return
 	visual_action = action
 	warrior.play(clip)
-	if locomotion:
+	if locomotion or action == "idle":
 		warrior.pause()
+		if action == "idle":
+			warrior.set_frame_and_progress(0,0.0)
+			_update_foot_anchor()
 
 func _update_foot_anchor() -> void:
 	var info: Dictionary = sprite_manifest["actions"][visual_action]["direction_frames"][facing]
@@ -1276,7 +1281,7 @@ func _mesh_bounds(node: Node3D, root: Node3D) -> AABB:
 				has_bounds = true
 	return bounds
 
-func _import_prop(path: String, p: Vector3, height: float, yaw: float) -> void:
+func _import_prop(path: String, p: Vector3, height: float, yaw: float, solid: bool = false) -> void:
 	var res := load(path) as PackedScene
 	if res == null:
 		push_error("Missing art asset "+path)
@@ -1292,6 +1297,10 @@ func _import_prop(path: String, p: Vector3, height: float, yaw: float) -> void:
 		model.position -= Vector3(box.get_center().x,box.position.y,box.get_center().z)*factor
 	holder.position = p
 	holder.rotation.y = yaw
+	if solid:
+		var fitted := _mesh_bounds(model,holder)
+		if fitted.size.length_squared() > 0.001:
+			prop_colliders.append(_collider(holder.to_global(fitted.get_center()),fitted.size,true,yaw))
 
 func _shrub(p: Vector3) -> void:
 	for j in range(7):
