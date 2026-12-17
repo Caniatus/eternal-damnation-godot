@@ -51,6 +51,7 @@ var ember_motion: Array[Vector3] = []
 var gait_phase := 0.0
 var occluders: Array[Dictionary] = []
 var prop_colliders: Array[StaticBody3D] = []
+var solid_colliders: Array[StaticBody3D] = []
 var idle_stable := true
 var opaque_stable := true
 var shadow: MeshInstance3D
@@ -316,9 +317,9 @@ func _physics_process(delta: float) -> void:
 	hud_tick += delta
 	if hud_tick >= 0.20:
 		hud_tick = 0.0
-		hud.text = "ETERNAL DAMNATION  |  V2.6.3 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: passo rápido  •  Espaço: ataque  •  T: treino  •  H / K: teste de dano / morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
+		hud.text = "ETERNAL DAMNATION  |  V2.6.4 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: passo rápido  •  Espaço: ataque  •  T: treino  •  H / K: teste de dano / morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
 	if record_mode and is_instance_valid(hud):
-		hud.text = "ETERNAL DAMNATION  |  V2.6.3 · TESTE DE MOVIMENTO\n%s  |  %s  |  Quadro %02d/%02d" % [facing,visual_action,warrior.frame+1,warrior.sprite_frames.get_frame_count(warrior.animation)]
+		hud.text = "ETERNAL DAMNATION  |  V2.6.4 · TESTE DE MOVIMENTO\n%s  |  %s  |  Quadro %02d/%02d" % [facing,visual_action,warrior.frame+1,warrior.sprite_frames.get_frame_count(warrior.animation)]
 	if record_mode:
 		if visual_action == "idle" and warrior.frame != 0:
 			idle_stable = false
@@ -539,6 +540,37 @@ func _self_test() -> void:
 		get_tree().quit(1)
 		return
 	print("V263_SOLIDS PASS: opaque architecture, stable idle, 12 fitted prop colliders")
+	# Geometric regression: upright character plane, exact world orientation.
+	if warrior.billboard != BaseMaterial3D.BILLBOARD_DISABLED or absf(warrior.rotation.x)>0.001 or absf(warrior.rotation.z)>0.001:
+		push_error("V264_DEPTH: sprite plane not upright")
+		get_tree().quit(1)
+		return
+	# Sweep the actual body against the prop shapes from cardinal directions. A nearer solid
+	# may block the test as well; no valid starting point may travel unobstructed to the center.
+	var clear_approaches := 0
+	for body in prop_colliders:
+		var center := body.global_position
+		center.y = 0.06
+		var tested := 0
+		for axis in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
+			var from := player.global_transform
+			from.origin = center+axis*1.8
+			if player.test_move(from,Vector3.ZERO):
+				continue
+			tested += 1
+			clear_approaches += 1
+			if not player.test_move(from,-axis*1.8):
+				push_error("V264_COLLISION: approach not blocked by visible prop")
+				get_tree().quit(1)
+				return
+		if tested == 0:
+			print("V264_COLLISION: prop surrounded; no free cardinal approach")
+	if clear_approaches < 12:
+		push_error("V264_COLLISION: too few free collision approaches")
+		get_tree().quit(1)
+		return
+	print("V264_DEPTH PASS: upright actor; ",clear_approaches," swept collision approaches")
+
 	_set_practice(true)
 	player.position = Vector3(0,0.06,-1.0)
 	facing = _direction_name(PRACTICE_POS-player.position)
@@ -679,6 +711,7 @@ func _collider(p: Vector3, size: Vector3, obstacle: bool = true, yaw: float = 0.
 	cs.shape = shape
 	body.add_child(cs)
 	if obstacle:
+		solid_colliders.append(body)
 		var world_box := Transform3D(Basis(Vector3.UP,yaw),p)*AABB(-size*0.5,size)
 		blocks.append(Rect2(Vector2(world_box.position.x,world_box.position.z),Vector2(world_box.size.x,world_box.size.z)).grow(0.60))
 	return body
@@ -706,7 +739,8 @@ func _lamp(p: Vector3, is_post: bool = true) -> void:
 	if is_post:
 		_detail("wood",p+Vector3(0,1.1,0),Vector3(0.17,2.2,0.17))
 		_detail("iron",p+Vector3(0,0.15,0),Vector3(0.32,0.30,0.32))
-		_collider(p+Vector3(0,1.1,0),Vector3(0.24,2.2,0.24))
+		_collider(p+Vector3(0,1.1,0),Vector3(0.17,2.2,0.17))
+		_collider(p+Vector3(0,0.15,0),Vector3(0.32,0.30,0.32))
 	var at := p+Vector3(0,2.25,0)
 	_import_prop("res://art/models/lantern/wooden_lantern_01.gltf",at-Vector3(0,0.17,0),0.42,0.0)
 	_detail("amber",at,Vector3(0.12,0.23,0.12))
@@ -739,9 +773,14 @@ func _house(center: Vector3, w: float, d: float, h: float, yaw: float, roof: Str
 	var front := d/2.0
 	var half := w/2.0
 	var world_size := Vector3(w,h,d) if absf(yaw)<0.1 else Vector3(d,h,w)
-	_collider(center+Vector3(0,h/2,0),world_size)
-	# The visible front stone steps and supports extend past the main building volume.
-	_collider(center+rot*Vector3(0,0.70,front+0.22),Vector3(w+0.12,1.40,0.54),true,yaw)
+	_collider(center+Vector3(0,h/2,0),Vector3(w,h,d),true,yaw)
+	# Match only the visible masonry and the door step, not an invisible facade-wide wall.
+	_collider(center+rot*Vector3(0,0.09,front+0.23),Vector3(1.4,0.18,0.52),true,yaw)
+	for side in [-1,1]:
+		_collider(center+rot*Vector3(side*0.66,0.75,front+0.25),Vector3(0.28,1.50,0.34),true,yaw)
+		_collider(center+rot*Vector3(side*(half-0.14),0.66,front+0.26),Vector3(0.50,1.32,0.42),true,yaw)
+		for back in [-1,1]:
+			_collider(center+rot*Vector3(side*(half-0.07),h/2,back*(front+0.035)),Vector3(0.19,h,0.22),true,yaw)
 	_part("stone",center,rot,Vector3(0,0.5,0),Vector3(w,1.0,d))
 	_part("plaster",center,rot,Vector3(0,(h+1.0)/2.0,0),Vector3(w,h-1.0,d))
 	for level in [0.95,h*0.58,h-0.06]:
@@ -831,7 +870,11 @@ func _stall(center: Vector3, yaw: float, color: String) -> void:
 	for i in range(5):
 		var pos := center+rot*Vector3(-0.8+i*0.4,1.03,0.12)
 		_round("pot" if i%2==0 else "amber",pos,Vector3(0.22,0.25,0.22))
-	_collider(center+Vector3(0,0.7,0),Vector3(2.5,1.4,1.35) if absf(yaw)<0.1 else Vector3(1.35,1.4,2.5))
+	_collider(center+Vector3(0,0.35,0),Vector3(2.1,0.7,0.78),true,yaw)
+	_collider(center+Vector3(0,0.83,0),Vector3(2.4,0.16,0.95),true,yaw)
+	for x in [-1,1]:
+		for z in [-1,1]:
+			_collider(center+rot*Vector3(x*1.2,1.15,z*0.63),Vector3(0.13,2.3,0.13),true,yaw)
 	_flush_details()
 	_register_occluder(start_index,AABB(center+Vector3(-0.9,0,-1.45),Vector3(1.8,2.5,2.9)))
 
@@ -942,7 +985,8 @@ func _build_morveth() -> void:
 	_collider(Vector3(-5.3,0.6,-2.0),Vector3(1.3,1.2,1.5))
 	_detail("wood",Vector3(-5.0,0.31,-0.15),Vector3(0.58,0.62,0.6))
 	_detail("iron",Vector3(-5.0,0.69,-0.15),Vector3(1.0,0.18,0.42))
-	_collider(Vector3(-5.0,0.45,-0.15),Vector3(1.0,0.9,0.6))
+	_collider(Vector3(-5.0,0.31,-0.15),Vector3(0.58,0.62,0.6))
+	_collider(Vector3(-5.0,0.69,-0.15),Vector3(1.0,0.18,0.42))
 	_lamp(Vector3(-4.5,0,-3.4))
 	_lamp(Vector3(3.5,0,-6.3))
 	_lamp(Vector3(4.8,0,0.65))
@@ -994,10 +1038,15 @@ func _build_warrior() -> void:
 	warrior = AnimatedSprite3D.new()
 	warrior.name = "WarriorV26"
 	warrior.sprite_frames = frames
-	warrior.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	# Upright depth plane: do not tilt toward the orthographic camera.
+	# Compensate the camera foreshortening to retain the approved apparent height.
+	warrior.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	warrior.rotation.y = atan2(CAMERA_OFFSET.x,CAMERA_OFFSET.z)
+	var elevation_cos := Vector2(CAMERA_OFFSET.x,CAMERA_OFFSET.z).length()/CAMERA_OFFSET.length()
+	warrior.scale.y = 1.0/elevation_cos
 	warrior.pixel_size = 0.0115
 	warrior.offset = Vector2(0,77)
-	warrior.position.y = -0.035
+	warrior.position.y = -0.06
 	warrior.shaded = false
 	warrior.modulate = Color(1.10,1.07,1.02,1.0)
 	warrior.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -1356,3 +1405,4 @@ func _extrude_quad(points: Array, depth: float) -> ArrayMesh:
 	st.generate_normals()
 	st.generate_tangents()
 	return st.commit()
+
