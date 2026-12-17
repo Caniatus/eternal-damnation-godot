@@ -146,7 +146,7 @@ arms=[
 def upper_pose(body,i,bodyhip,dx,dy,t,forward):
     hip=np.array(bodyhip,float);target=hip+np.array([dx,dy])
     # Lean into travel; shoulders counter-rotate as the legs exchange support.
-    lean=.06*(-forward[0])+.029*math.sin(4*math.pi*t)
+    lean=.06*forward[0]+.029*math.sin(4*math.pi*t)
     R=rotation(lean)
     def rigid(p):return target+R@(np.array(p,float)-hip)
     ws,we,wg,wt,fs,fe,fh=map(lambda p:np.array(p,float),arms[i])
@@ -251,9 +251,9 @@ for i,d in enumerate(dirs):
             # Toe-off and recovery rotate the original rigid boot around the sole.
             # Sagittal flexion is visible primarily in side/diagonal projections.
             if phase < stance:
-                pitch=math.radians(-12+29*(phase/stance)**2)*(-forward[0])
+                pitch=math.radians(-12+29*(phase/stance)**2)*forward[0]
             else:
-                pitch=math.radians(23*math.sin(math.pi*u)-12*u)*(-forward[0])
+                pitch=math.radians(23*math.sin(math.pi*u)-12*u)*forward[0]
             poses.append((float(sole[1]),side,h,k,ankle,sole,phase<stance,pitch))
         dest=Image.new('RGBA',(192,192))
         for _,side,h,k,a,f,contact,pitch in sorted(poses,key=lambda v:v[0]):
