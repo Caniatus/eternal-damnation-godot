@@ -68,7 +68,7 @@ var elapsed := 0.0
 
 func _ready() -> void:
 	test_mode = "--self-test" in OS.get_cmdline_user_args()
-	record_mode = "--record-v261" in OS.get_cmdline_user_args()
+	record_mode = "--record-v262" in OS.get_cmdline_user_args()
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -317,16 +317,16 @@ func _physics_process(delta: float) -> void:
 	hud_tick += delta
 	if hud_tick >= 0.20:
 		hud_tick = 0.0
-		hud.text = "ETERNAL DAMNATION  |  V2.6.1 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: correr  •  Espaço: ataque  •  T: treino  •  H / K: teste de dano / morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
+		hud.text = "ETERNAL DAMNATION  |  V2.6.2 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: correr  •  Espaço: ataque  •  T: treino  •  H / K: teste de dano / morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
 	if record_mode and is_instance_valid(hud):
-		hud.text = "ETERNAL DAMNATION  |  V2.6.1 · TESTE REAL DE CORRIDA\n%s  |  %s  |  Quadro %02d/%02d" % [facing,visual_action,warrior.frame+1,warrior.sprite_frames.get_frame_count(warrior.animation)]
+		hud.text = "ETERNAL DAMNATION  |  V2.6.2 · TESTE REAL DE CORRIDA\n%s  |  %s  |  Quadro %02d/%02d" % [facing,visual_action,warrior.frame+1,warrior.sprite_frames.get_frame_count(warrior.animation)]
 	if record_mode and record_time >= 12.4:
 		var passed := true
 		for d in DIRS:
 			var seen: Dictionary = run_seen.get(d,{})
-			print("V261_RUN ",d," frames=",seen.size())
+			print("V262_RUN ",d," frames=",seen.size())
 			passed = passed and seen.size() == 12
-		print("V261_RECORD ", "PASS" if passed else "FAIL")
+		print("V262_RECORD ", "PASS" if passed else "FAIL")
 		get_tree().quit(0 if passed else 1)
 
 func _facing_vector(d: String) -> Vector3:
@@ -423,7 +423,7 @@ func _self_test() -> void:
 			return
 	for d in DIRS:
 		if warrior.sprite_frames.get_frame_count(StringName("run_"+d)) != 12:
-			push_error("V261_TEST: invalid run count "+d)
+			push_error("V262_TEST: invalid run count "+d)
 			get_tree().quit(1)
 			return
 		var regions: Dictionary = {}
@@ -431,26 +431,26 @@ func _self_test() -> void:
 			var tex := warrior.sprite_frames.get_frame_texture(StringName("run_"+d),i) as AtlasTexture
 			regions[tex.region] = true
 		if regions.size() != 12:
-			push_error("V261_TEST: duplicate run regions "+d)
+			push_error("V262_TEST: duplicate run regions "+d)
 			get_tree().quit(1)
 			return
 	gait_phase = 0.0
 	_update_gait(_facing_vector("S")*RUN_CYCLE_METERS*0.26,true)
 	if visual_action != "run" or warrior.frame != 3:
-		push_error("V261_TEST: run cadence failed")
+		push_error("V262_TEST: run cadence failed")
 		get_tree().quit(1)
 		return
 	_update_gait(_facing_vector("S")*WALK_CYCLE_METERS*0.24,false)
 	if visual_action != "walk" or absf(gait_phase-0.5)>0.001:
-		push_error("V261_TEST: walk-run phase transition failed")
+		push_error("V262_TEST: walk-run phase transition failed")
 		get_tree().quit(1)
 		return
 	_update_gait(Vector3.ZERO,false)
 	if visual_action != "idle":
-		push_error("V261_TEST: run-walk-idle transition failed")
+		push_error("V262_TEST: run-walk-idle transition failed")
 		get_tree().quit(1)
 		return
-	print("V261_TEST PASS: 48 clips, 304 frames, 8 directions")
+	print("V262_TEST PASS: 48 clips, 304 frames, 8 directions")
 	_set_target(Vector3(3,0,-3))
 	if route.size() < 3:
 		push_error("V1_TEST: no usable path")
@@ -967,7 +967,7 @@ func _build_morveth() -> void:
 	_flush_details()
 
 func _build_warrior() -> void:
-	sprite_manifest = JSON.parse_string(FileAccess.get_file_as_string(WARRIOR_PATH+"manifest-v261.json"))
+	sprite_manifest = JSON.parse_string(FileAccess.get_file_as_string(WARRIOR_PATH+"manifest-v262.json"))
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	for action in sprite_manifest["actions"]:
