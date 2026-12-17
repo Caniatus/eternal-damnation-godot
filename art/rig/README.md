@@ -1,0 +1,2 @@
+# Laboratório de corrida esquelética
+Modelo de armadura simplificado original, construído proceduralmente para este projeto, não substitui o guerreiro aprovado. Sem assets externos. Arquivo GLB com rig humano e um clipe de corrida de 0,8 s, 30 fps, 16 ossos. Geração reproduzível com Blender 4.3 e tools/build_run_rig.py. A validação em Godot 4.8 mede o deslocamento do osso do pé durante o apoio. Modo de gravação somente: --record-rig. A versão normal da branch continua usando o sprite anterior. O modelo visual final ainda requer aprovação e refinamento.

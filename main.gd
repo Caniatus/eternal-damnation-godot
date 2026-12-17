@@ -56,6 +56,11 @@ var idle_stable := true
 var opaque_stable := true
 var shadow: MeshInstance3D
 var record_mode := false
+var rig_lab_mode := false
+var rig_lab: Node3D
+var rig_lab_player: AnimationPlayer
+var rig_lab_phase := 0.0
+var rig_lab_seen: Dictionary = {}
 var record_time := 0.0
 var record_stage := -1
 var run_seen: Dictionary = {}
@@ -72,7 +77,8 @@ var elapsed := 0.0
 
 func _ready() -> void:
 	test_mode = "--self-test" in OS.get_cmdline_user_args()
-	record_mode = "--record-v263" in OS.get_cmdline_user_args()
+	rig_lab_mode = "--record-rig" in OS.get_cmdline_user_args()
+	record_mode = "--record-v263" in OS.get_cmdline_user_args() or rig_lab_mode
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -110,6 +116,8 @@ func _ready() -> void:
 	camera.position = player.position + CAMERA_OFFSET
 	camera.look_at(player.position)
 	camera.current = true
+	if rig_lab_mode:
+		_init_rig_lab()
 	marker = MeshInstance3D.new()
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.28
@@ -274,8 +282,8 @@ func _physics_process(delta: float) -> void:
 	if record_mode:
 		record_time += delta
 		direction = _record_direction()
-		running = record_time >= 2.0 and record_time < 12.4
-	var speed := RUN_SPEED if running else SPEED
+		running = rig_lab_mode or (record_time >= 2.0 and record_time < 12.4)
+	var speed := 2.7 if rig_lab_mode else (RUN_SPEED if running else SPEED)
 	var keyboard := direction.length_squared() > 0.0
 	if keyboard:
 		route.clear()
@@ -303,6 +311,8 @@ func _physics_process(delta: float) -> void:
 	if player.get_slide_collision_count() > 0:
 		motion_velocity = actual/maxf(delta,0.00001)
 	_update_gait(actual, running)
+	if rig_lab_mode:
+		_update_rig_lab(actual)
 	camera.position = camera.position.lerp(player.position+CAMERA_OFFSET,1.0-exp(-delta*8.0))
 	camera.size = lerpf(camera.size,zoom,1.0-exp(-delta*10.0))
 	_update_combat_fx(delta)
@@ -318,13 +328,19 @@ func _physics_process(delta: float) -> void:
 	if hud_tick >= 0.20:
 		hud_tick = 0.0
 		hud.text = "ETERNAL DAMNATION  |  V2.6.4 · MORVETH\nWASD / setas: mover   •   Clique: destino   •   Roda: zoom   •   R: reiniciar\nShift: passo rápido  •  Espaço: ataque  •  T: treino  •  H / K: teste de dano / morte\n%s | Zoom: %.1f | %s" % ["Gravação de teste" if record_mode else "FPS: %d" % Engine.get_frames_per_second(),camera.size,"Em rota" if not route.is_empty() else "Livre"]
-	if record_mode and is_instance_valid(hud):
+	if rig_lab_mode and is_instance_valid(hud):
+		hud.text = "MORVETH | LABORATÓRIO DE CORRIDA ESQUELÉTICA\nModelo técnico não definitivo | %s | 2,7 m/s" % facing
+	elif record_mode and is_instance_valid(hud):
 		hud.text = "ETERNAL DAMNATION  |  V2.6.4 · TESTE DE MOVIMENTO\n%s  |  %s  |  Quadro %02d/%02d" % [facing,visual_action,warrior.frame+1,warrior.sprite_frames.get_frame_count(warrior.animation)]
 	if record_mode:
 		if visual_action == "idle" and warrior.frame != 0:
 			idle_stable = false
 		opaque_stable = opaque_stable and _architecture_opaque()
-	if record_mode and record_time >= 25.0:
+	if rig_lab_mode and record_time >= 10.4:
+		var rig_pass := rig_lab_seen.size() == 8 and opaque_stable
+		print("RIG_RECORD ", "PASS" if rig_pass else "FAIL", " directions=",rig_lab_seen.size())
+		get_tree().quit(0 if rig_pass else 1)
+	elif record_mode and record_time >= 25.0:
 		var passed := idle_stable and opaque_stable
 		for d in DIRS:
 			var seen: Dictionary = run_seen.get(d,{})
@@ -365,6 +381,10 @@ func _update_gait(actual: Vector3, running: bool) -> void:
 		run_seen[facing][warrior.frame] = true
 
 func _record_direction() -> Vector3:
+	if rig_lab_mode:
+		var order := ["N","S","NE","SW","E","W","NW","SE"]
+		var index := clampi(floori(record_time/1.3),0,7)
+		return _facing_vector(order[index])
 	# Record at the actual default camera zoom, not a separate demo scene.
 	if record_time < 2.0:
 		return Vector3.ZERO
@@ -1406,3 +1426,23 @@ func _extrude_quad(points: Array, depth: float) -> ArrayMesh:
 	st.generate_tangents()
 	return st.commit()
 
+
+# This model is used exclusively in the explicit recording mode; the approved sprite
+# stays in normal gameplay. The lab controller evaluates the imported anatomical rig.
+func _init_rig_lab() -> void:
+	var model := load("res://art/rig/Guerreiro-Rig-Prototipo.glb") as PackedScene
+	rig_lab = model.instantiate() as Node3D
+	player.add_child(rig_lab)
+	rig_lab.position.y = -player.position.y
+	rig_lab_player = rig_lab.find_child("AnimationPlayer",true,false) as AnimationPlayer
+	rig_lab_player.play("Run_Grounded_270cms")
+	rig_lab_player.pause()
+	warrior.hide()
+
+func _update_rig_lab(actual: Vector3) -> void:
+	var distance := actual.length()
+	if distance > 0.0008:
+		rig_lab.rotation.y = atan2(actual.x,actual.z)
+		rig_lab_seen[_direction_name(actual)] = true
+		rig_lab_phase = fposmod(rig_lab_phase + distance/2.7,0.8)
+		rig_lab_player.seek(rig_lab_phase,true)
